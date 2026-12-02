@@ -60,8 +60,8 @@ export default function RecentActivity() {
               key={activity.id}
               className="flex items-center gap-4 px-5 py-4"
             >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <Icon size={19} strokeWidth={1.8} />
+              <div className="flex size-10 items-center justify-center rounded-lg bg-accent text-white">
+                <Icon size={20} strokeWidth={1.8} color="white" />
               </div>
 
               <div className="min-w-0 flex-1">

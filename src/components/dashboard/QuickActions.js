@@ -49,8 +49,8 @@ export default function QuickActions() {
               className="group flex items-center justify-between rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/50 hover:bg-surface-elevated"
             >
               <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                  <Icon size={20} strokeWidth={1.8} />
+                <div className="flex size-10 items-center justify-center rounded-lg bg-accent text-white">
+                  <Icon size={20} strokeWidth={1.8} color="white" />
                 </div>
 
                 <div>

@@ -54,8 +54,8 @@ export default function OverviewStats() {
                 </p>
               </div>
 
-              <div className="flex size-10 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <Icon size={20} strokeWidth={1.8} />
+              <div className="flex size-10 items-center justify-center rounded-lg bg-accent text-white">
+                <Icon size={20} strokeWidth={1.8} color="white" />
               </div>
             </div>
 

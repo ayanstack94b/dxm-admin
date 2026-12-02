@@ -1,103 +1,95 @@
 
 @import "tailwindcss";
 
-/* ==========================================
-   DXM INDIA ADMIN — GLOBAL DESIGN SYSTEM
-   ========================================== */
+/* =========================================
+   1. BASE DESIGN TOKENS
+========================================= */
 
 :root {
   color-scheme: dark;
 
-  /* Fixed dark foundation */
   --background: #090909;
   --sidebar: #101010;
   --surface: #151515;
   --surface-elevated: #1c1c1c;
 
-  /* Borders */
   --border: #292929;
   --border-strong: #353535;
 
-  /* Typography */
   --foreground: #f5f5f5;
   --foreground-secondary: #a1a1aa;
   --foreground-muted: #777780;
 
-  /* Semantic status colours */
   --success: #22c55e;
   --warning: #f59e0b;
   --error: #ef4444;
   --info: #3b82f6;
 
-  /* Default theme: Bloodbath */
-  --accent: #641b2b;
-  --accent-hover: #a3233b;
-  --accent-foreground: #ffffff;
-  --accent-soft: rgba(100, 27, 43, 0.15);
-  --accent-border: rgba(100, 27, 43, 0.4);
-
-  /* Component dimensions */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Default accent: Bloodbath */
+  --accent: #DC143C;
+  --accent-hover: #FF3030;
+  --accent-foreground: #FFFFFF;
+  --accent-soft: rgba(220, 20, 60, 0.12);
+  --accent-border: rgba(220, 20, 60, 0.45);
 }
 
-/* ==========================================
-   ACCENT THEMES
-   ========================================== */
+/* =========================================
+   2. THEME CONFIGURATION
+========================================= */
 
-/* 01 — BLOODBATH */
+/* Bloodbath - Crimson Red */
 [data-theme="bloodbath"] {
-  --accent: #641b2b;
-  --accent-hover: #a3233b;
-  --accent-foreground: #ffffff;
-  --accent-soft: rgba(100, 27, 43, 0.15);
-  --accent-border: rgba(100, 27, 43, 0.4);
+  --accent: #DC143C;
+  --accent-hover: #FF3030;
+  --accent-foreground: #FFFFFF;
+  --accent-soft: rgba(220, 20, 60, 0.12);
+  --accent-border: rgba(220, 20, 60, 0.45);
 }
 
-/* 02 — BLUE BALLS */
+/* Blue Balls - Electric Blue */
 [data-theme="blue-balls"] {
-  --accent: #245b9b;
-  --accent-hover: #347bc4;
-  --accent-foreground: #ffffff;
-  --accent-soft: rgba(36, 91, 155, 0.15);
-  --accent-border: rgba(36, 91, 155, 0.4);
+  --accent: #2878E8;
+  --accent-hover: #4B96FF;
+  --accent-foreground: #FFFFFF;
+  --accent-soft: rgba(40, 120, 232, 0.12);
+  --accent-border: rgba(40, 120, 232, 0.45);
 }
 
-/* 03 — GANJA GREEN */
+/* Ganja Green - Emerald Green */
 [data-theme="ganja-green"] {
-  --accent: #16745c;
-  --accent-hover: #229778;
-  --accent-foreground: #ffffff;
-  --accent-soft: rgba(22, 116, 92, 0.15);
-  --accent-border: rgba(22, 116, 92, 0.4);
+  --accent: #16A875;
+  --accent-hover: #25D394;
+  --accent-foreground: #FFFFFF;
+  --accent-soft: rgba(22, 168, 117, 0.12);
+  --accent-border: rgba(22, 168, 117, 0.45);
 }
 
-/* 04 — DADDY ISSUES */
+/* Daddy Issues - Antique Gold */
 [data-theme="daddy-issues"] {
-  --accent: #80551f;
-  --accent-hover: #b17a2e;
-  --accent-foreground: #ffffff;
-  --accent-soft: rgba(128, 85, 31, 0.15);
-  --accent-border: rgba(128, 85, 31, 0.4);
+  --accent: #C18A32;
+  --accent-hover: #E5AD4D;
+  --accent-foreground: #FFFFFF;
+  --accent-soft: rgba(193, 138, 50, 0.12);
+  --accent-border: rgba(193, 138, 50, 0.45);
 }
 
-/* 05 — PUSSY METAL */
+/* Pussy Metal - Hot Pink */
 [data-theme="pussy-metal"] {
-  --accent: #ff1493;
-  --accent-hover: #ff69b4;
-  --accent-foreground: #ffffff;
-  --accent-soft: rgba(255, 20, 147, 0.15);
-  --accent-border: rgba(255, 20, 147, 0.4);
+  --accent: #FF1493;
+  --accent-hover: #FF55B0;
+  --accent-foreground: #FFFFFF;
+  --accent-soft: rgba(255, 20, 147, 0.12);
+  --accent-border: rgba(255, 20, 147, 0.45);
 }
 
-/* ==========================================
-   TAILWIND CSS 4 THEME MAPPING
-   ========================================== */
+/* =========================================
+   3. TAILWIND CSS 4 THEME MAPPING
+========================================= */
 
 @theme inline {
   --color-background: var(--background);
   --color-sidebar: var(--sidebar);
+
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
 
@@ -122,26 +114,24 @@
   --font-sans: var(--font-inter);
 }
 
-/* ==========================================
-   GLOBAL BASE STYLES
-   ========================================== */
+/* =========================================
+   4. GLOBAL RESET & BASE STYLES
+========================================= */
 
 * {
   box-sizing: border-box;
 }
 
 html {
-  color-scheme: dark;
   scroll-behavior: smooth;
 }
 
 body {
   min-height: 100vh;
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
-
-  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
-
+  font-family: var(--font-inter), sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -157,55 +147,97 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
-  cursor: not-allowed;
-}
-
 a {
-  color: var(--accent-hover);
-  transition: color 150ms ease;
-}
-
-a:hover {
-  color: var(--accent);
+  color: inherit;
+  text-decoration: none;
 }
 
 ::selection {
   background: var(--accent);
-  color: var(--accent-foreground);
+  color: #ffffff;
 }
 
+/* =========================================
+   5. FOCUS & ACCESSIBILITY
+========================================= */
+
 :focus-visible {
-  outline: 2px solid var(--accent-hover);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-/* ==========================================
-   SCROLLBAR
-   ========================================== */
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
-*::-webkit-scrollbar {
+/* =========================================
+   6. SCROLLBAR
+========================================= */
+
+::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
-*::-webkit-scrollbar-track {
-  background: transparent;
+::-webkit-scrollbar-track {
+  background: var(--background);
 }
 
-*::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 10px;
+::-webkit-scrollbar-thumb {
+  background: #353535;
+  border-radius: 20px;
 }
 
-/* ==========================================
-   REDUCED MOTION ACCESSIBILITY
-   ========================================== */
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* =========================================
+   7. SHARED INTERACTION STYLES
+========================================= */
+
+.accent-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #ffffff;
+  border-radius: 0.5rem;
+}
+
+.accent-icon-soft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  border-radius: 0.5rem;
+}
+
+.accent-button {
+  background: var(--accent);
+  color: #ffffff;
+  transition: background-color 180ms ease;
+}
+
+.accent-button:hover {
+  background: var(--accent-hover);
+}
+
+.accent-outline {
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+}
+
+.accent-outline:hover {
+  background: var(--accent-soft);
+}
+
+/* =========================================
+   8. REDUCED MOTION
+========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   *,
