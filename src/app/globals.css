@@ -1,26 +1,219 @@
+
 @import "tailwindcss";
 
+/* ==========================================
+   DXM INDIA ADMIN — GLOBAL DESIGN SYSTEM
+   ========================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+
+  /* Fixed dark foundation */
+  --background: #090909;
+  --sidebar: #101010;
+  --surface: #151515;
+  --surface-elevated: #1c1c1c;
+
+  /* Borders */
+  --border: #292929;
+  --border-strong: #353535;
+
+  /* Typography */
+  --foreground: #f5f5f5;
+  --foreground-secondary: #a1a1aa;
+  --foreground-muted: #777780;
+
+  /* Semantic status colours */
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info: #3b82f6;
+
+  /* Default theme: Bloodbath */
+  --accent: #641b2b;
+  --accent-hover: #a3233b;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(100, 27, 43, 0.15);
+  --accent-border: rgba(100, 27, 43, 0.4);
+
+  /* Component dimensions */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 }
+
+/* ==========================================
+   ACCENT THEMES
+   ========================================== */
+
+/* 01 — BLOODBATH */
+[data-theme="bloodbath"] {
+  --accent: #641b2b;
+  --accent-hover: #a3233b;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(100, 27, 43, 0.15);
+  --accent-border: rgba(100, 27, 43, 0.4);
+}
+
+/* 02 — BLUE BALLS */
+[data-theme="blue-balls"] {
+  --accent: #245b9b;
+  --accent-hover: #347bc4;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(36, 91, 155, 0.15);
+  --accent-border: rgba(36, 91, 155, 0.4);
+}
+
+/* 03 — GANJA GREEN */
+[data-theme="ganja-green"] {
+  --accent: #16745c;
+  --accent-hover: #229778;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(22, 116, 92, 0.15);
+  --accent-border: rgba(22, 116, 92, 0.4);
+}
+
+/* 04 — DADDY ISSUES */
+[data-theme="daddy-issues"] {
+  --accent: #80551f;
+  --accent-hover: #b17a2e;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(128, 85, 31, 0.15);
+  --accent-border: rgba(128, 85, 31, 0.4);
+}
+
+/* 05 — PUSSY METAL */
+[data-theme="pussy-metal"] {
+  --accent: #ff1493;
+  --accent-hover: #ff69b4;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(255, 20, 147, 0.15);
+  --accent-border: rgba(255, 20, 147, 0.4);
+}
+
+/* ==========================================
+   TAILWIND CSS 4 THEME MAPPING
+   ========================================== */
 
 @theme inline {
   --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-foreground-muted: var(--foreground-muted);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-border: var(--accent-border);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+
+  --font-sans: var(--font-inter);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ==========================================
+   GLOBAL BASE STYLES
+   ========================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
 }
 
 body {
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: var(--accent-hover);
+  transition: color 150ms ease;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   SCROLLBAR
+   ========================================== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 10px;
+}
+
+/* ==========================================
+   REDUCED MOTION ACCESSIBILITY
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
