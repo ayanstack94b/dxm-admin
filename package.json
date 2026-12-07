@@ -11,16 +11,19 @@
   "dependencies": {
     "clsx": "^2.1.1",
     "framer-motion": "^14.14.0",
+    "lottie-react": "^3.1.2",
     "lucide-react": "^1.86.0",
+    "motion": "^15.0.1",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "sharp": "^0.35.6",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "^4.3.3",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3"
+    "tailwindcss": "^4.3.3"
   }
 }
