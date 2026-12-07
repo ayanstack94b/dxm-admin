@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -9,9 +9,11 @@ import {
   ShoppingBag,
   FileText,
   MessageSquare,
-  Settings,
+  LogOut,
   Disc3,
 } from "lucide-react";
+
+import { clearAuthToken } from "@/lib/api";
 
 const navigation = [
   { name: "Overview", href: "/", icon: LayoutDashboard },
@@ -24,6 +26,12 @@ const navigation = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  function handleLogout() {
+    clearAuthToken();
+    router.replace("/login");
+  }
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-sidebar md:flex">
@@ -65,19 +73,16 @@ export default function AdminSidebar() {
         })}
       </nav>
 
-      {/* Settings */}
+      {/* Logout */}
       <div className="border-t border-border p-3">
-        <Link
-          href="/settings"
-          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-            pathname === "/settings"
-              ? "bg-accent-soft font-medium text-accent"
-              : "text-foreground-secondary hover:bg-surface hover:text-foreground"
-          }`}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
         >
-          <Settings size={19} strokeWidth={1.8} />
-          <span>Settings</span>
-        </Link>
+          <LogOut size={19} strokeWidth={1.8} />
+          <span>Logout</span>
+        </button>
       </div>
     </aside>
   );
