@@ -4,18 +4,40 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Mail, ShieldCheck } from "lucide-react";
+import { apiRequest } from "@/lib/api";
+
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
-    // Backend password recovery integration will be added here.
-    setMessage(
-      "Password recovery is not connected yet. Please contact your administrator.",
-    );
+    if (isLoading) return;
+
+    setIsLoading(true);
+    setMessage("");
+
+    try {
+      await apiRequest("/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify({
+          email: email.trim(),
+        }),
+      });
+
+      setMessage(
+        "If an account exists with this email, a password reset link will be sent.",
+      );
+    } catch (error) {
+      setMessage(
+        error.message || "Unable to process your request. Please try again.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -92,7 +114,8 @@ export default function ForgotPasswordPage() {
             {message && (
               <div
                 role="status"
-                className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs leading-5 text-red-300"
+                aria-live="polite"
+                className="rounded-lg border border-white/10 bg-white/[0.06] px-4 py-3 text-xs leading-5 text-white/70"
               >
                 {message}
               </div>
@@ -101,11 +124,12 @@ export default function ForgotPasswordPage() {
             {/* Submit button */}
             <button
               type="submit"
-              disabled={!email.trim()}
+              disabled={!email.trim() || isLoading}
               className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white/[0.12] px-5 py-4 text-sm font-semibold text-white transition-all duration-300 hover:border-white/30 hover:bg-white/[0.18] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Send reset link
-              <ArrowRight size={17} />
+              {isLoading ? "Sending reset link..." : "Send reset link"}
+
+              {!isLoading && <ArrowRight size={17} />}
             </button>
           </form>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "dxm-admin-v2";
+const CACHE_NAME = "dxm-admin-v3";
 const APP_SHELL = ["/"];
 
 self.addEventListener("install", (event) => {
@@ -61,10 +61,15 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Network-first navigation with cached homepage fallback.
+  // Only the dashboard homepage can use the cached homepage as an offline fallback.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(async () => {
-        return (await caches.match("/")) || Response.error();
+        if (url.pathname === "/") {
+          return (await caches.match("/")) || Response.error();
+        }
+
+        return Response.error();
       }),
     );
   }
