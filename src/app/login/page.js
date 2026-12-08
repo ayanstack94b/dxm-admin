@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import LoginForm from "@/components/auth/LoginForm";
+import { getAuthToken } from "@/lib/api";
 
 // ======================================================
 // ANIMATED BACKGROUND PARTICLES
@@ -131,7 +134,31 @@ function AnimatedVisual() {
 // LOGIN PAGE
 // ======================================================
 
+
 export default function LoginPage() {
+  const router = useRouter();
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    const token = getAuthToken();
+
+    if (token) {
+      router.replace("/");
+    } else {
+      setCheckingAuth(false);
+    }
+  }, [router]);
+
+  if (checkingAuth) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#080808]">
+        <p className="text-sm text-white/50">
+          Checking authentication...
+        </p>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen overflow-hidden bg-[#080808] lg:grid lg:grid-cols-[1.1fr_0.9fr]">
       {/* ==================================================
