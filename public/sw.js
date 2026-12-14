@@ -40,25 +40,25 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
 
   // Cache Next.js static assets such as CSS and JavaScript.
-  if (url.pathname.startsWith("/_next/static/")) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cachedResponse = await cache.match(request);
+  // if (url.pathname.startsWith("/_next/static/")) {
+  //   event.respondWith(
+  //     caches.open(CACHE_NAME).then(async (cache) => {
+  //       const cachedResponse = await cache.match(request);
 
-        if (cachedResponse) return cachedResponse;
+  //       if (cachedResponse) return cachedResponse;
 
-        const response = await fetch(request);
+  //       const response = await fetch(request);
 
-        if (response.ok) {
-          await cache.put(request, response.clone());
-        }
+  //       if (response.ok) {
+  //         await cache.put(request, response.clone());
+  //       }
 
-        return response;
-      }),
-    );
+  //       return response;
+  //     }),
+  //   );
 
-    return;
-  }
+  //   return;
+  // }
 
   // Network-first navigation with cached homepage fallback.
   // Only the dashboard homepage can use the cached homepage as an offline fallback.

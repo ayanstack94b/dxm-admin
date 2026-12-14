@@ -94,7 +94,7 @@ export default function UpcomingEvents({ events = [] }) {
                 </div>
 
                 <Link
-                  href={`/events/${event.slug}`}
+                  href={`/events/${event._id}`}
                   className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-foreground-secondary transition-colors hover:text-accent"
                 >
                   View event

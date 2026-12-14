@@ -335,6 +335,9 @@ export default function AddEventForm() {
 
       const createdEventId = response?.data?._id;
 
+      console.log("Created Event ID:", createdEventId);
+      console.log("Created Event:", response?.data);
+
       if (createdEventId) {
         router.push(`/events/${createdEventId}`);
       } else {

@@ -8,6 +8,15 @@ const nextConfig = {
       },
     },
   },
-};
 
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+      },
+    ],
+  },
+};
+console.log("DXM ADMIN CONFIG LOADED:", JSON.stringify(nextConfig.images));
 export default nextConfig;

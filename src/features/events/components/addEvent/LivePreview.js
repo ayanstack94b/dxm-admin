@@ -11,7 +11,7 @@ import {
   Users,
   Eye,
 } from "lucide-react";
-import Image from "next/image";
+
 
 function PreviewRow({ icon: Icon, label, children }) {
   if (!children) return null;
@@ -76,17 +76,14 @@ export default function LivePreview({ value = {} }) {
         {/* Poster */}
         <div className="overflow-hidden rounded-lg border border-border bg-background">
           {poster ? (
-            <Image
+            <img
               src={poster}
               alt={value.title || "Event poster"}
-              width={800}
-              height={1100}
-              sizes="(max-width: 640px) 100vw, 400px"
               className="max-h-[360px] w-full object-contain"
             />
           ) : (
             <div className="flex aspect-[4/3] flex-col items-center justify-center gap-3 text-foreground-muted">
-              <ImageIcon size={32} />
+              {/* <ImageIcon size={32} /> */}
               <p className="text-xs">Event poster preview</p>
             </div>
           )}

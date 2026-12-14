@@ -3,13 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ImagePlus,
-  Upload,
   Trash2,
   LoaderCircle,
   Image as ImageIcon,
 } from "lucide-react";
 import { apiRequest } from "../../../../lib/api.js";
-import Image from "next/image.js";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -109,12 +107,9 @@ export default function PosterUploader({ value = null, onChange, error }) {
       {imageUrl ? (
         <div className="space-y-3">
           <div className="relative overflow-hidden rounded-lg border border-border bg-background">
-            <Image
+            <img
               src={imageUrl}
               alt="Event poster preview"
-              width={800}
-              height={1100}
-              sizes="(max-width: 640px) 100vw, 600px"
               className="mx-auto max-h-[420px] w-full object-contain"
             />
 
