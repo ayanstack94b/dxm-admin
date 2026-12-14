@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-
+import AdminLoader from "@/components/layout/AdminLoader";
 import AdminSidebar from "@/components/layout/AdminSidebar";
 import MobileNavigation from "@/components/layout/MobileNavigation";
 import { getAuthToken } from "@/lib/api";
@@ -24,16 +24,9 @@ export default function AdminShell({ children }) {
     return () => cancelAnimationFrame(timeout);
   }, [router]);
 
-  if (checking) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <p className="text-sm text-foreground-secondary">
-          Checking authentication...
-        </p>
-      </div>
-    );
-  }
-
+ if (checking) {
+   return <AdminLoader />;
+ }
   return (
     <div className="min-h-screen bg-background text-foreground">
       <AdminSidebar />

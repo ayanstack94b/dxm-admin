@@ -1,47 +1,43 @@
-import {
-  CalendarDays,
-  Users,
-  ShoppingBag,
-  MessageSquare,
-  TrendingUp,
-} from "lucide-react";
+import { CalendarDays, Clock3, Users, ClipboardList } from "lucide-react";
 
-const stats = [
+
+
+const statConfig = [
   {
+    key: "totalEvents",
     label: "Total Events",
-    value: "24",
-    note: "Across all events",
+    note: "Across all event statuses",
     icon: CalendarDays,
   },
   {
-    label: "Total Artists",
-    value: "38",
-    note: "Registered artists",
+    key: "upcomingEvents",
+    label: "Upcoming Events",
+    note: "Published future events",
+    icon: Clock3,
+  },
+  {
+    key: "bandsInDirectory",
+    label: "Bands in Directory",
+    note: "Available in band directory",
     icon: Users,
   },
   {
-    label: "Merchandise",
-    value: "16",
-    note: "Active products",
-    icon: ShoppingBag,
-  },
-  {
-    label: "New Enquiries",
-    value: "12",
-    note: "Awaiting response",
-    icon: MessageSquare,
+    key: "pendingApplications",
+    label: "Pending Applications",
+    note: "New and reviewing",
+    icon: ClipboardList,
   },
 ];
 
-export default function OverviewStats() {
+export default function OverviewStats({ stats = {} }) {
   return (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map((stat) => {
+      {statConfig.map((stat) => {
         const Icon = stat.icon;
 
         return (
           <div
-            key={stat.label}
+            key={stat.key}
             className="rounded-xl border border-border bg-surface p-5"
           >
             <div className="flex items-start justify-between">
@@ -49,8 +45,9 @@ export default function OverviewStats() {
                 <p className="text-sm text-foreground-secondary">
                   {stat.label}
                 </p>
+
                 <p className="mt-3 text-3xl font-semibold tracking-tight">
-                  {stat.value}
+                  {stats[stat.key] ?? "—"}
                 </p>
               </div>
 
@@ -59,9 +56,8 @@ export default function OverviewStats() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 text-xs text-foreground-muted">
-              <TrendingUp size={14} />
-              <span>{stat.note}</span>
+            <div className="mt-4 text-xs text-foreground-muted">
+              {stat.note}
             </div>
           </div>
         );

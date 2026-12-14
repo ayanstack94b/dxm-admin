@@ -2,27 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  LayoutDashboard,
-  CalendarDays,
-  Users,
-  ShoppingBag,
-  FileText,
-  MessageSquare,
-  LogOut,
-  Disc3,
-} from "lucide-react";
+import { LogOut, Disc3 } from "lucide-react";
 
 import { clearAuthToken } from "@/lib/api";
-
-const navigation = [
-  { name: "Overview", href: "/", icon: LayoutDashboard },
-  { name: "Events", href: "/events", icon: CalendarDays },
-  { name: "Artists", href: "/artists", icon: Users },
-  { name: "Merchandise", href: "/merchandise", icon: ShoppingBag },
-  { name: "Applications", href: "/applications", icon: FileText },
-  { name: "Enquiries", href: "/enquiries", icon: MessageSquare },
-];
+import { mainNavigation } from "@/config/navigation";
 
 export default function AdminSidebar() {
   const pathname = usePathname();
@@ -53,8 +36,11 @@ export default function AdminSidebar() {
           Management
         </p>
 
-        {navigation.map((item) => {
-          const isActive = pathname === item.href;
+        {mainNavigation.map((item) => {
+          const isActive =
+            item.href === "/"
+              ? pathname === "/"
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
           return (
             <Link

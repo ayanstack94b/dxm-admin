@@ -1,15 +1,12 @@
 import AdminShell from "@/components/layout/AdminShell";
-import OverviewStats from "@/components/dashboard/OverviewStats";
 import QuickActions from "@/components/dashboard/QuickActions";
-import RecentActivity from "@/components/dashboard/RecentActivity";
 import ThemeSwitcher from "@/components/dashboard/ThemeSwitcher";
+import DashboardOverview from "@/components/dashboard/DashboardOverview";
 
 export default function Home() {
   return (
     <AdminShell>
       <div className="space-y-8">
-
-        {/* Page Heading */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -23,10 +20,9 @@ export default function Home() {
           <ThemeSwitcher />
         </div>
 
-        {/* Dashboard Sections */}
-        <OverviewStats />
+        <DashboardOverview />
+
         <QuickActions />
-        <RecentActivity />
       </div>
     </AdminShell>
   );
