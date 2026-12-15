@@ -1,11 +1,8 @@
 import {
   LayoutDashboard,
   CalendarDays,
-  Users,
-  ShoppingBag,
   FileText,
   MessageSquare,
-  Menu,
   NotebookTabs,
   Shirt,
 } from "lucide-react";
@@ -43,10 +40,7 @@ export const mainNavigation = [
   },
 ];
 
-export const mobileNavigation = [
-  ...mainNavigation.slice(0, 4).map((item) => ({
-    ...item,
-    name: item.name === "Merchandise" ? "Merch" : item.name,
-  })),
-
-];
+export const mobileNavigation = mainNavigation.slice(0, 4).map((item) => ({
+  ...item,
+  name: item.name === "Merchandise" ? "Merch" : item.name,
+}));
