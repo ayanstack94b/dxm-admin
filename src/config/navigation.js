@@ -6,6 +6,8 @@ import {
   FileText,
   MessageSquare,
   Menu,
+  NotebookTabs,
+  Shirt,
 } from "lucide-react";
 
 export const mainNavigation = [
@@ -20,14 +22,14 @@ export const mainNavigation = [
     icon: CalendarDays,
   },
   {
-    name: "Artists",
+    name: "Band Directory",
     href: "/artists",
-    icon: Users,
+    icon: NotebookTabs,
   },
   {
     name: "Merchandise",
-    href: "/merchandise",
-    icon: ShoppingBag,
+    href: "/merchandise/new",
+    icon: Shirt,
   },
   {
     name: "Applications",
@@ -46,9 +48,5 @@ export const mobileNavigation = [
     ...item,
     name: item.name === "Merchandise" ? "Merch" : item.name,
   })),
-  {
-    name: "More",
-    href: "/settings",
-    icon: Menu,
-  },
+
 ];

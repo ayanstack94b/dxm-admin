@@ -8,14 +8,16 @@ import {
   Users,
   ShoppingBag,
   Menu,
+  Shirt,
+  NotebookTabs,
 } from "lucide-react";
 
 const navigation = [
   { name: "Overview", href: "/", icon: LayoutDashboard },
   { name: "Events", href: "/events", icon: CalendarDays },
-  { name: "Artists", href: "/artists", icon: Users },
-  { name: "Merch", href: "/merchandise", icon: ShoppingBag },
-  { name: "More", href: "/settings", icon: Menu },
+  { name: "Band Directory", href: "/artists", icon: NotebookTabs },
+  { name: "Merch", href: "/merchandise", icon: Shirt },
+  // { name: "More", href: "/settings", icon: Menu },
 ];
 
 export default function MobileNavigation() {

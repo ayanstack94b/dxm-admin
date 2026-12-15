@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  Plus,
   CalendarPlus,
   UserPlus,
   PackagePlus,
@@ -15,8 +14,8 @@ const actions = [
     icon: CalendarPlus,
   },
   {
-    label: "Add Artist",
-    description: "Create an artist profile",
+    label: "Label & Touring Roster",
+    description: "Add an artist to the Label & Touring Roster",
     href: "/artists/new",
     icon: UserPlus,
   },

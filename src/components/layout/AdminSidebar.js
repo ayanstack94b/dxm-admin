@@ -18,7 +18,7 @@ export default function AdminSidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-sidebar md:flex">
-      {/* Brand */}
+      {/* Branding */}
       <div className="flex h-20 items-center gap-3 border-b border-border px-6">
         <div className="flex size-10 items-center justify-center rounded-lg bg-accent">
           <Disc3 size={23} className="text-white" />

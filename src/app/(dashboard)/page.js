@@ -5,6 +5,7 @@ import DashboardOverview from "@/components/dashboard/DashboardOverview";
 export default function Home() {
   return (
     <div className="space-y-8">
+      {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -18,9 +19,11 @@ export default function Home() {
         <ThemeSwitcher />
       </div>
 
-      <DashboardOverview />
-
+      {/* Quick Actions */}
       <QuickActions />
+
+      {/* Overview Statistics and Dashboard Details */}
+      <DashboardOverview />
     </div>
   );
 }
