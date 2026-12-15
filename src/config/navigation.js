@@ -5,6 +5,7 @@ import {
   MessageSquare,
   NotebookTabs,
   Shirt,
+  Images,
 } from "lucide-react";
 
 export const mainNavigation = [
@@ -27,6 +28,11 @@ export const mainNavigation = [
     name: "Merchandise",
     href: "/merchandise/new",
     icon: Shirt,
+  },
+  {
+    name: "Banners",
+    href: "/banners",
+    icon: Images,
   },
   {
     name: "Applications",

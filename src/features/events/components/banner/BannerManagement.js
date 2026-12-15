@@ -1,124 +1,119 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Save, Loader2, RefreshCw } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Save,
+  X,
+  Loader2,
+  RefreshCw,
+  Images,
+} from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
-import BannerPreview from "./BannerPreview";
 import BannerUploader from "./BannerUploader";
 
 const INITIAL_FORM = {
-  title: "Events",
+  title: "",
   eyebrow: "",
   subtitle: "",
-  ctaLabel: "",
-  ctaUrl: "",
-  displayOrder: "1",
-  status: "published",
 };
 
+async function requestBanners() {
+  const response = await apiRequest("/banners/admin");
+  return response?.banners || [];
+}
+
 export default function BannerManagement() {
-  const [banner, setBanner] = useState(null);
+  const [banners, setBanners] = useState([]);
+  const [editingBanner, setEditingBanner] = useState(null);
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [selectedFile, setSelectedFile] = useState(null);
-
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  
-const loadBanner = useCallback(async () => {
-  try {
-    const response = await apiRequest("/banners/admin");
-    const banners = response?.banners || [];
+  // Initial banner loading
+  useEffect(() => {
+    let cancelled = false;
 
-    const eventsBanner = banners.find(
-      (item) => item.title?.trim().toLowerCase() === "events",
-    );
+    async function initialize() {
+      try {
+        const data = await requestBanners();
 
-    setBanner(eventsBanner || null);
-
-    if (eventsBanner) {
-      setFormData({
-        title: eventsBanner.title || "Events",
-        eyebrow: eventsBanner.eyebrow || "",
-        subtitle: eventsBanner.subtitle || "",
-        ctaLabel: eventsBanner.ctaLabel || "",
-        ctaUrl: eventsBanner.ctaUrl || "",
-        displayOrder: String(eventsBanner.displayOrder ?? 1),
-        status: eventsBanner.status || "draft",
-      });
-    } else {
-      setFormData(INITIAL_FORM);
+        if (!cancelled) {
+          setBanners(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || "Failed to load banners.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
     }
+
+    initialize();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleRefresh = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+      setSuccess("");
+
+      const data = await requestBanners();
+      setBanners(data);
+    } catch (err) {
+      setError(err.message || "Failed to refresh banners.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const handleAddNew = () => {
+    setEditingBanner(null);
+    setFormData(INITIAL_FORM);
+    setSelectedFile(null);
+    setError("");
+    setSuccess("");
+    setIsFormOpen(true);
+  };
+
+  const handleEdit = (banner) => {
+    setEditingBanner(banner);
+
+    setFormData({
+      title: banner.title || "",
+      eyebrow: banner.eyebrow || "",
+      subtitle: banner.subtitle || "",
+    });
 
     setSelectedFile(null);
     setError("");
-  } catch (err) {
-    setError(err.message || "Failed to load the Events banner.");
-  } finally {
-    setLoading(false);
-  }
-}, []);
-
-useEffect(() => {
-  let cancelled = false;
-
-  const initialize = async () => {
-    try {
-      const response = await apiRequest("/banners/admin");
-      const banners = response?.banners || [];
-
-      if (cancelled) return;
-
-      const eventsBanner = banners.find(
-        (item) => item.title?.trim().toLowerCase() === "events",
-      );
-
-      setBanner(eventsBanner || null);
-
-      if (eventsBanner) {
-        setFormData({
-          title: eventsBanner.title || "Events",
-          eyebrow: eventsBanner.eyebrow || "",
-          subtitle: eventsBanner.subtitle || "",
-          ctaLabel: eventsBanner.ctaLabel || "",
-          ctaUrl: eventsBanner.ctaUrl || "",
-          displayOrder: String(eventsBanner.displayOrder ?? 1),
-          status: eventsBanner.status || "draft",
-        });
-      }
-
-      setSelectedFile(null);
-    } catch (err) {
-      if (!cancelled) {
-        setError(err.message || "Failed to load the Events banner.");
-      }
-    } finally {
-      if (!cancelled) {
-        setLoading(false);
-      }
-    }
-  };
-
-  initialize();
-
-  return () => {
-    cancelled = true;
-  };
-}, []);
-
-  const handleRefresh = async () => {
-    setLoading(true);
-    setError("");
     setSuccess("");
-
-    await loadBanner();
+    setIsFormOpen(true);
   };
 
+  const handleCancel = () => {
+    setEditingBanner(null);
+    setFormData(INITIAL_FORM);
+    setSelectedFile(null);
+    setError("");
+    setIsFormOpen(false);
+  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -141,28 +136,10 @@ useEffect(() => {
   const handleSave = async (event) => {
     event.preventDefault();
 
-    if (!formData.title.trim()) {
-      setError("Banner title is required.");
-      return;
-    }
+   
 
-    if (formData.ctaUrl.trim()) {
-      try {
-        const url = new URL(formData.ctaUrl.trim());
-
-        if (!["http:", "https:"].includes(url.protocol)) {
-          throw new Error();
-        }
-      } catch {
-        setError("Please enter a valid HTTP or HTTPS CTA URL.");
-        return;
-      }
-    }
-
-    const displayOrder = Number(formData.displayOrder);
-
-    if (!Number.isInteger(displayOrder) || displayOrder < 0) {
-      setError("Display order must be a non-negative whole number.");
+    if (!selectedFile && !editingBanner?.image?.url) {
+      setError("Please upload a banner image.");
       return;
     }
 
@@ -171,9 +148,9 @@ useEffect(() => {
       setError("");
       setSuccess("");
 
-      let image = banner?.image;
+      let image = editingBanner?.image;
 
-      // Upload the selected image first.
+      // Upload a new image if one was selected.
       if (selectedFile) {
         const uploadData = new FormData();
         uploadData.append("banner", selectedFile);
@@ -196,18 +173,23 @@ useEffect(() => {
         title: formData.title.trim(),
         eyebrow: formData.eyebrow.trim(),
         subtitle: formData.subtitle.trim(),
-        ctaLabel: formData.ctaLabel.trim(),
-        ctaUrl: formData.ctaUrl.trim(),
-        displayOrder,
-        status: formData.status,
+        image,
+
+        // Preserve existing backend fields without exposing
+        // controls for them in the interface.
+        ctaLabel: editingBanner?.ctaLabel || "",
+        ctaUrl: editingBanner?.ctaUrl || "",
+        displayOrder:
+          editingBanner?.displayOrder ??
+          Math.max(
+            0,
+            ...banners.map((item) => Number(item.displayOrder) || 0),
+          ) + 1,
+        status: editingBanner?.status || "published",
       };
 
-      if (image) {
-        payload.image = image;
-      }
-
-      if (banner?._id) {
-        await apiRequest(`/banners/admin/${banner._id}`, {
+      if (editingBanner?._id) {
+        await apiRequest(`/banners/admin/${editingBanner._id}`, {
           method: "PATCH",
           body: JSON.stringify(payload),
         });
@@ -218,29 +200,40 @@ useEffect(() => {
         });
       }
 
-      setSelectedFile(null);
-      setSuccess("Events banner saved successfully.");
+      const updatedBanners = await requestBanners();
 
-      await loadBanner();
-      setSuccess("Events banner saved successfully.");
+      updatedBanners.sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+      );
+
+      setBanners(updatedBanners);
+
+      setEditingBanner(null);
+      setFormData(INITIAL_FORM);
+      setSelectedFile(null);
+      setIsFormOpen(false);
+
+      setSuccess(
+        editingBanner
+          ? "Banner updated successfully."
+          : "New banner added successfully.",
+      );
     } catch (err) {
-      setError(err.message || "Failed to save the Events banner.");
+      setError(err.message || "Failed to save the banner.");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!banner?._id) return;
-
+  const handleDelete = async (banner) => {
     const confirmed = window.confirm(
-      "Permanently delete the Events banner and its Cloudinary image? This action cannot be undone.",
+      `Permanently delete "${banner.title}" and its Cloudinary image? This action cannot be undone.`,
     );
 
     if (!confirmed) return;
 
     try {
-      setDeleting(true);
+      setDeletingId(banner._id);
       setError("");
       setSuccess("");
 
@@ -248,29 +241,25 @@ useEffect(() => {
         method: "DELETE",
       });
 
-      setBanner(null);
-      setFormData(INITIAL_FORM);
-      setSelectedFile(null);
-      setSuccess("Events banner deleted successfully.");
+      setBanners((previous) =>
+        previous.filter((item) => item._id !== banner._id),
+      );
+
+      if (editingBanner?._id === banner._id) {
+        handleCancel();
+      }
+
+      setSuccess("Banner deleted successfully.");
     } catch (err) {
-      setError(err.message || "Failed to delete the Events banner.");
+      setError(err.message || "Failed to delete the banner.");
     } finally {
-      setDeleting(false);
+      setDeletingId(null);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex min-h-48 items-center justify-center gap-3 text-sm text-foreground-secondary">
-        <Loader2 size={19} className="animate-spin" />
-        Loading Events banner...
-      </div>
-    );
-  }
-
   return (
     <section className="space-y-6">
-      {/* Section heading */}
+      {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -281,23 +270,35 @@ useEffect(() => {
           </div>
 
           <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-            Events Page Banner
+            Events Page Banners
           </h2>
 
           <p className="mt-1 text-sm text-foreground-secondary">
-            Manage the banner displayed on the public Events page.
+            Add, edit and manage banners displayed on the public Events page.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={saving || deleting}
-          className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-elevated disabled:opacity-50 sm:self-auto"
-        >
-          <RefreshCw size={14} />
-          Refresh
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={loading || saving || Boolean(deletingId)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-elevated disabled:opacity-50"
+          >
+            <RefreshCw size={14} />
+            Refresh
+          </button>
+
+          <button
+            type="button"
+            onClick={handleAddNew}
+            disabled={saving || Boolean(deletingId)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            <Plus size={15} />
+            Add New Banner
+          </button>
+        </div>
       </div>
 
       {/* Feedback */}
@@ -319,207 +320,244 @@ useEffect(() => {
         </div>
       )}
 
-      {/* Current banner */}
-      <BannerPreview
-        banner={banner}
-        onDelete={handleDelete}
-        deleting={deleting}
-      />
-
-      {/* Editor */}
-      <form
-        onSubmit={handleSave}
-        className="space-y-6 rounded-xl border border-border bg-surface p-4 sm:p-6"
-      >
-        <div>
-          <h3 className="font-semibold text-foreground">
-            {banner ? "Edit Banner" : "Create Events Banner"}
+      {/* Banner List */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-foreground">
+            Existing Banners
           </h3>
-          <p className="mt-1 text-xs text-foreground-secondary">
-            Update the banner content and image.
-          </p>
+
+          <span className="text-xs text-foreground-muted">
+            {banners.length} {banners.length === 1 ? "banner" : "banners"}
+          </span>
         </div>
 
-        <BannerUploader
-          currentImage={banner?.image}
-          selectedFile={selectedFile}
-          onFileChange={handleFileChange}
-          disabled={saving || deleting}
-        />
+        {loading ? (
+          <div className="flex min-h-40 items-center justify-center gap-3 text-sm text-foreground-secondary">
+            <Loader2 size={19} className="animate-spin" />
+            Loading banners...
+          </div>
+        ) : banners.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-5 py-12 text-center">
+            <Images size={30} className="text-foreground-muted" />
 
-        {/* Title */}
-        <div className="space-y-2">
-          <label
-            htmlFor="banner-title"
-            className="text-sm font-medium text-foreground"
-          >
-            Title <span className="text-error">*</span>
-          </label>
+            <h4 className="mt-3 text-sm font-semibold text-foreground">
+              No banners yet
+            </h4>
 
-          <input
-            id="banner-title"
-            name="title"
-            type="text"
-            value={formData.title}
-            onChange={handleChange}
-            required
-            maxLength={100}
-            disabled={saving || deleting}
-            className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:opacity-50"
+            <p className="mt-1 text-xs text-foreground-secondary">
+              Add your first banner to get started.
+            </p>
+
+            <button
+              type="button"
+              onClick={handleAddNew}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+            >
+              <Plus size={14} />
+              Add New Banner
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {banners.map((banner) => (
+              <article
+                key={banner._id}
+                className="overflow-hidden rounded-xl border border-border bg-surface"
+              >
+                {banner.image?.url ? (
+                  <img
+                    src={banner.image.url}
+                    alt={banner.title || "Events banner"}
+                    className="h-44 w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-44 items-center justify-center bg-background text-foreground-muted">
+                    <Images size={30} />
+                  </div>
+                )}
+
+                <div className="space-y-3 p-4">
+                  <div>
+                    {banner.eyebrow && (
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-accent">
+                        {banner.eyebrow}
+                      </p>
+                    )}
+
+                    <h4 className="mt-1 font-semibold text-foreground">
+                      {banner.title}
+                    </h4>
+
+                    {banner.subtitle && (
+                      <p className="mt-1 line-clamp-2 text-xs text-foreground-secondary">
+                        {banner.subtitle}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+                    <button
+                      type="button"
+                      onClick={() => handleEdit(banner)}
+                      disabled={saving || Boolean(deletingId)}
+                      className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-elevated disabled:opacity-50"
+                    >
+                      <Pencil size={14} />
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(banner)}
+                      disabled={saving || Boolean(deletingId)}
+                      className="inline-flex items-center gap-2 rounded-lg border border-error/30 px-3 py-2 text-xs font-medium text-error transition-colors hover:bg-error/10 disabled:opacity-50"
+                    >
+                      {deletingId === banner._id ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={14} />
+                      )}
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Add / Edit Form */}
+      {isFormOpen && (
+        <form
+          onSubmit={handleSave}
+          className="space-y-6 rounded-xl border border-border bg-surface p-4 sm:p-6"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold text-foreground">
+                {editingBanner ? "Edit Banner" : "Add New Banner"}
+              </h3>
+
+              <p className="mt-1 text-xs text-foreground-secondary">
+                Upload an image and enter the banner content.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={saving}
+              aria-label="Close banner editor"
+              className="rounded-lg p-2 text-foreground-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <BannerUploader
+            currentImage={editingBanner?.image}
+            selectedFile={selectedFile}
+            onFileChange={handleFileChange}
+            disabled={saving}
           />
-        </div>
 
-        {/* Eyebrow */}
-        <div className="space-y-2">
-          <label
-            htmlFor="banner-eyebrow"
-            className="text-sm font-medium text-foreground"
-          >
-            Eyebrow
-          </label>
-
-          <input
-            id="banner-eyebrow"
-            name="eyebrow"
-            type="text"
-            value={formData.eyebrow}
-            onChange={handleChange}
-            placeholder="For example: LIVE EXPERIENCES"
-            disabled={saving || deleting}
-            className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:opacity-50"
-          />
-        </div>
-
-        {/* Subtitle */}
-        <div className="space-y-2">
-          <label
-            htmlFor="banner-subtitle"
-            className="text-sm font-medium text-foreground"
-          >
-            Subtitle
-          </label>
-
-          <textarea
-            id="banner-subtitle"
-            name="subtitle"
-            value={formData.subtitle}
-            onChange={handleChange}
-            rows={3}
-            placeholder="Enter a short banner description..."
-            disabled={saving || deleting}
-            className="w-full resize-y rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:opacity-50"
-          />
-        </div>
-
-        {/* CTA */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* Title */}
           <div className="space-y-2">
             <label
-              htmlFor="banner-cta-label"
+              htmlFor="banner-title"
               className="text-sm font-medium text-foreground"
             >
-              CTA Label
+              Title <span className="text-error">*</span>
             </label>
 
             <input
-              id="banner-cta-label"
-              name="ctaLabel"
+              id="banner-title"
+              name="title"
               type="text"
-              value={formData.ctaLabel}
+              value={formData.title}
               onChange={handleChange}
-              placeholder="Explore Events"
-              disabled={saving || deleting}
+              maxLength={100}
+              disabled={saving}
+              placeholder="Enter banner title"
               className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:opacity-50"
             />
           </div>
 
+          {/* Eyebrow */}
           <div className="space-y-2">
             <label
-              htmlFor="banner-cta-url"
+              htmlFor="banner-eyebrow"
               className="text-sm font-medium text-foreground"
             >
-              CTA URL
+              Small Heading (Optional)
             </label>
 
             <input
-              id="banner-cta-url"
-              name="ctaUrl"
-              type="url"
-              value={formData.ctaUrl}
+              id="banner-eyebrow"
+              name="eyebrow"
+              type="text"
+              value={formData.eyebrow}
               onChange={handleChange}
-              placeholder="https://example.com/events"
-              disabled={saving || deleting}
-              className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:opacity-50"
-            />
-          </div>
-        </div>
-
-        {/* Display order and status */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <label
-              htmlFor="banner-display-order"
-              className="text-sm font-medium text-foreground"
-            >
-              Display Order
-            </label>
-
-            <input
-              id="banner-display-order"
-              name="displayOrder"
-              type="number"
-              min="0"
-              step="1"
-              value={formData.displayOrder}
-              onChange={handleChange}
-              disabled={saving || deleting}
+              placeholder="e.g. UPCOMING EVENTS"
+              disabled={saving}
               className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:opacity-50"
             />
           </div>
 
+          {/* Subtitle */}
           <div className="space-y-2">
             <label
-              htmlFor="banner-status"
+              htmlFor="banner-subtitle"
               className="text-sm font-medium text-foreground"
             >
-              Publication Status
+              Subtitle
             </label>
 
-            <select
-              id="banner-status"
-              name="status"
-              value={formData.status}
+            <textarea
+              id="banner-subtitle"
+              name="subtitle"
+              value={formData.subtitle}
               onChange={handleChange}
-              disabled={saving || deleting}
-              className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:opacity-50"
-            >
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-            </select>
+              rows={3}
+              placeholder="Enter a short banner description..."
+              disabled={saving}
+              className="w-full resize-y rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:opacity-50"
+            />
           </div>
-        </div>
 
-        {/* Save */}
-        <div className="flex justify-end border-t border-border pt-5">
-          <button
-            type="submit"
-            disabled={saving || deleting || !formData.title.trim()}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {saving ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save size={16} />
-                {banner ? "Save Changes" : "Create Banner"}
-              </>
-            )}
-          </button>
-        </div>
-      </form>
+          {/* Form Actions */}
+          <div className="flex flex-col-reverse justify-end gap-2 border-t border-border pt-5 sm:flex-row">
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={saving}
+              className="rounded-lg border border-border px-5 py-3 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface-elevated disabled:opacity-50"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save size={16} />
+                  {editingBanner ? "Save Changes" : "Add to Banner"}
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }

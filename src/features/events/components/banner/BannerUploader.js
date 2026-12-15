@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { ImagePlus, Upload, X, Image as ImageIcon } from "lucide-react";
 
 export default function BannerUploader({
@@ -9,19 +9,12 @@ export default function BannerUploader({
   onFileChange,
   disabled = false,
 }) {
-  const [previewUrl, setPreviewUrl] = useState("");
 
-  useEffect(() => {
-    if (!selectedFile) {
-      setPreviewUrl("");
-      return;
-    }
+    const previewUrl = useMemo(() => {
+      if (!selectedFile) return "";
 
-    const objectUrl = URL.createObjectURL(selectedFile);
-    setPreviewUrl(objectUrl);
-
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [selectedFile]);
+      return URL.createObjectURL(selectedFile);
+    }, [selectedFile]);
 
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
