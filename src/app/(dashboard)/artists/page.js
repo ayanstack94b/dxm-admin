@@ -67,13 +67,6 @@ export default function ArtistsPage() {
             </p>
           </div>
 
-          <Link
-            href="/artists/new"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
-          >
-            <Plus size={17} />
-            Add Artist
-          </Link>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
