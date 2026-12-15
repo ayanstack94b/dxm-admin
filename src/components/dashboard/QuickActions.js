@@ -4,6 +4,7 @@ import {
   UserPlus,
   PackagePlus,
   ArrowUpRight,
+  CalendarDays,
 } from "lucide-react";
 
 const actions = [
@@ -14,10 +15,10 @@ const actions = [
     icon: CalendarPlus,
   },
   {
-    label: "Label & Touring Roster",
-    description: "Add an artist to the Label & Touring Roster",
-    href: "/artists/new",
-    icon: UserPlus,
+    label: "Manage Events",
+    description: "View, edit and manage all events",
+    href: "/events/list",
+    icon: CalendarDays,
   },
   {
     label: "Add Merchandise",

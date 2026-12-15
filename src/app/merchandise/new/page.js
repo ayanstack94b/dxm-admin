@@ -13,7 +13,7 @@ export default function NewMerchandisePage() {
             className="mb-4 inline-flex items-center gap-2 text-sm text-foreground-secondary transition-colors hover:text-accent"
           >
             <ArrowLeft size={16} />
-            Back to Merchandise
+            Back to Overview
           </Link>
 
           <h1 className="text-2xl font-semibold tracking-tight">
