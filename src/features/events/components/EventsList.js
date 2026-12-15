@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Swal from "sweetalert2";
 import {
   CalendarDays,
   CalendarPlus,
@@ -13,6 +14,9 @@ import {
   Route,
   AlertCircle,
   SlidersHorizontal,
+  Trash2,
+  SquarePen,
+  Eye,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 
@@ -107,7 +111,7 @@ function EventTypeBadge({ type }) {
   );
 }
 
-function EventCard({ event }) {
+function EventCard({ event, onDelete }) {
   return (
     <article className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-accent-border hover:bg-surface-elevated sm:rounded-2xl">
       <div className="flex min-w-0 flex-1 gap-3 p-4 sm:gap-4 sm:p-5">
@@ -157,18 +161,29 @@ function EventCard({ event }) {
         <div className="flex items-center gap-4">
           <Link
             href={`/events/${event._id}/edit`}
-            className="text-xs font-semibold text-foreground-secondary transition-colors hover:text-accent"
+            className="inline-flex items-center  gap-1.5 text-xs font-semibold text-accent transition-colors hover:opacity-80"
           >
             Edit
+            <SquarePen size={14} />
           </Link>
 
           <Link
             href={`/events/${event._id}`}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent transition-colors hover:opacity-80"
           >
-            View event
-            <ArrowUpRight size={14} />
+            View
+            <Eye size={14} />
           </Link>
+
+          <button
+            type="button"
+            onClick={() => onDelete(event)}
+            aria-label={`Delete ${event.title || "event"}`}
+            title="Delete event"
+            className="inline-flex items-center text-red-500 transition-colors hover:text-red-400"
+          >
+            <Trash2 size={15} />
+          </button>
         </div>
       </div>
     </article>
@@ -219,33 +234,78 @@ export default function EventsList() {
     }
   }, []);
 
-useEffect(() => {
-  let isMounted = true;
+  // Delete band handler
+  const handleDeleteEvent = async (event) => {
+    const result = await Swal.fire({
+      title: "Delete event?",
+      text: `Are you sure you want to delete "${event.title}"? This action cannot be undone.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete it",
+      cancelButtonText: "Cancel",
+      reverseButtons: true,
+      background: "#151515",
+      color: "#ffffff",
+      confirmButtonColor: "#C2184B",
+      cancelButtonColor: "#4B5563",
+    });
 
-  const loadEvents = async () => {
+    if (!result.isConfirmed) return;
+
     try {
-      const response = await apiRequest("/events/admin");
+      await apiRequest(`/events/admin/${event._id}`, {
+        method: "DELETE",
+      });
 
-      if (isMounted) {
-        setEvents(Array.isArray(response?.data) ? response.data : []);
-      }
+      await Swal.fire({
+        title: "Event Deleted!",
+        text: "The event has been deleted successfully.",
+        icon: "success",
+        background: "#151515",
+        color: "#ffffff",
+        confirmButtonColor: "#C2184B",
+      });
+
+      await fetchEvents();
     } catch (err) {
-      if (isMounted) {
-        setError(err.message || "Unable to load events.");
-      }
-    } finally {
-      if (isMounted) {
-        setLoading(false);
-      }
+      await Swal.fire({
+        title: "Unable to Delete Event",
+        text: err.message || "Something went wrong. Please try again.",
+        icon: "error",
+        background: "#151515",
+        color: "#ffffff",
+        confirmButtonColor: "#C2184B",
+      });
     }
   };
 
-  loadEvents();
+  useEffect(() => {
+    let isMounted = true;
 
-  return () => {
-    isMounted = false;
-  };
-}, []);
+    const loadEvents = async () => {
+      try {
+        const response = await apiRequest("/events/admin");
+
+        if (isMounted) {
+          setEvents(Array.isArray(response?.data) ? response.data : []);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err.message || "Unable to load events.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadEvents();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
@@ -460,7 +520,11 @@ useEffect(() => {
         ) : (
           <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2 xl:gap-4">
             {filteredEvents.map((event) => (
-              <EventCard key={event._id} event={event} />
+              <EventCard
+                key={event._id}
+                event={event}
+                onDelete={handleDeleteEvent}
+              />
             ))}
           </div>
         )}
