@@ -12,7 +12,6 @@ import {
   Plus,
 } from "lucide-react";
 
-import AdminShell from "@/components/layout/AdminShell";
 import { apiRequest } from "@/lib/api";
 
 export default function ArtistsPage() {
@@ -55,7 +54,7 @@ export default function ArtistsPage() {
   );
 
   return (
-    <AdminShell>
+
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -259,6 +258,6 @@ export default function ArtistsPage() {
           </div>
         </section>
       </div>
-    </AdminShell>
+    
   );
 }
