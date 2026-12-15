@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Music2,
   Plus,
@@ -8,7 +8,9 @@ import {
   Clock,
   ListMusic,
   ExternalLink,
+  Loader2,
 } from "lucide-react";
+import { apiRequest } from "@/lib/api";
 
 const inputClass =
   "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-foreground-muted focus:border-accent focus:outline-none";
@@ -21,6 +23,109 @@ const emptyEntry = {
   startTime: "",
   endTime: "",
 };
+
+function BandNameInput({ entry, index, updateEntry, selectBand }) {
+  const [suggestions, setSuggestions] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const query = entry.name?.trim() || "";
+
+  useEffect(() => {
+    if (query.length < 2) {
+      setSuggestions([]);
+      setIsOpen(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const timeout = setTimeout(async () => {
+      try {
+        setLoading(true);
+
+        const response = await apiRequest(
+          `/bands/search?q=${encodeURIComponent(query)}`,
+        );
+
+        if (!cancelled) {
+          setSuggestions(response?.data || []);
+          setIsOpen(true);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setSuggestions([]);
+          setIsOpen(false);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [query]);
+
+  return (
+    <div className="relative space-y-2">
+      <label className="block text-sm font-medium text-foreground">
+        Band Name <span className="text-error">*</span>
+      </label>
+
+      <div className="relative">
+        <input
+          type="text"
+          value={entry.name || ""}
+          onChange={(event) => updateEntry(index, "name", event.target.value)}
+          onFocus={() => {
+            if (suggestions.length > 0) setIsOpen(true);
+          }}
+          placeholder="e.g. Disquietude Vengeance"
+          autoComplete="off"
+          className={inputClass}
+        />
+
+        {loading && (
+          <Loader2
+            size={16}
+            className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted"
+          />
+        )}
+      </div>
+
+      {isOpen && query.length >= 2 && (
+        <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-xl">
+          {suggestions.length > 0 ? (
+            suggestions.map((band) => (
+              <button
+                key={band._id}
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  selectBand(index, band);
+                  setIsOpen(false);
+                  setSuggestions([]);
+                }}
+                className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left text-sm text-foreground transition-colors hover:bg-accent-soft"
+              >
+                <span>{band.name}</span>
+                <span className="text-xs text-foreground-muted">Directory</span>
+              </button>
+            ))
+          ) : (
+            <p className="px-3 py-3 text-sm text-foreground-muted">
+              No matching bands found. You can enter the name manually.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function LineupManager({ value = [], onChange, error }) {
   const [entryType, setEntryType] = useState("band");
@@ -43,6 +148,20 @@ export default function LineupManager({ value = [], onChange, error }) {
     updateEntries(
       value.map((entry, i) =>
         i === index ? { ...entry, [field]: nextValue } : entry,
+      ),
+    );
+  };
+
+  const selectBand = (index, band) => {
+    updateEntries(
+      value.map((entry, i) =>
+        i === index
+          ? {
+              ...entry,
+              name: band.name,
+              linkUrl: band.linkUrl || "",
+            }
+          : entry,
       ),
     );
   };
@@ -149,26 +268,30 @@ export default function LineupManager({ value = [], onChange, error }) {
                 </button>
               </div>
 
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-foreground">
-                  {entry.type === "band" ? "Band Name" : "Activity Name"}
-                  <span className="ml-1 text-error">*</span>
-                </label>
-
-                <input
-                  type="text"
-                  value={entry.name || ""}
-                  onChange={(event) =>
-                    updateEntry(index, "name", event.target.value)
-                  }
-                  placeholder={
-                    entry.type === "band"
-                      ? "e.g. Disquietude Vengeance"
-                      : "e.g. Doors Open"
-                  }
-                  className={inputClass}
+              {entry.type === "band" ? (
+                <BandNameInput
+                  entry={entry}
+                  index={index}
+                  updateEntry={updateEntry}
+                  selectBand={selectBand}
                 />
-              </div>
+              ) : (
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-foreground">
+                    Activity Name <span className="text-error">*</span>
+                  </label>
+
+                  <input
+                    type="text"
+                    value={entry.name || ""}
+                    onChange={(event) =>
+                      updateEntry(index, "name", event.target.value)
+                    }
+                    placeholder="e.g. Doors Open"
+                    className={inputClass}
+                  />
+                </div>
+              )}
 
               {entry.type === "band" ? (
                 <div className="space-y-2">
