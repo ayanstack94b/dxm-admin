@@ -210,9 +210,33 @@ export default function EventsList() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchEvents();
-  }, [fetchEvents]);
+useEffect(() => {
+  let isMounted = true;
+
+  const loadEvents = async () => {
+    try {
+      const response = await apiRequest("/events/admin");
+
+      if (isMounted) {
+        setEvents(Array.isArray(response?.data) ? response.data : []);
+      }
+    } catch (err) {
+      if (isMounted) {
+        setError(err.message || "Unable to load events.");
+      }
+    } finally {
+      if (isMounted) {
+        setLoading(false);
+      }
+    }
+  };
+
+  loadEvents();
+
+  return () => {
+    isMounted = false;
+  };
+}, []);
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {

@@ -46,6 +46,7 @@ const initialForm = {
   },
   program: [],
   isFree: false,
+  isFeatured: false,
   bands: [],
   stops: [],
 };
@@ -181,6 +182,7 @@ function buildPayload(form) {
     payload.timezone = form.timezone || "Asia/Kolkata";
     payload.eventDate = form.eventDate;
     payload.isFree = Boolean(form.isFree);
+    payload.isFeatured = Boolean(form.isFeatured);
 
     payload.venue = {
       name: form.venue.name.trim(),

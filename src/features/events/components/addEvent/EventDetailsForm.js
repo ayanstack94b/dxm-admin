@@ -4,8 +4,8 @@ import { FileText } from "lucide-react";
 
 const STATUSES = [
   { value: "draft", label: "Draft" },
-  { value: "published", label: "Published" },
-  { value: "archived", label: "Archived" },
+  { value: "published", label: "Publish" },
+  { value: "archived", label: "Archive" },
 ];
 
 export default function EventDetailsForm({

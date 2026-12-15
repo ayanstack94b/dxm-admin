@@ -40,8 +40,7 @@ export default function GigForm({ value = {}, onChange, errors = {} }) {
           </p>
         </div>
       </div>
-
-      {/* Schedule */}
+      {/* Schedule Times*/}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <Clock size={16} className="text-accent" />
@@ -69,19 +68,22 @@ export default function GigForm({ value = {}, onChange, errors = {} }) {
           )}
         </div>
 
+        {/* Gig start and closing times */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <label htmlFor="gig-start-time" className={labelClass}>
-              Start Date & Time
+              Gate Opens At{" "}
+              <span className="text-foreground-muted">(24-hour format)</span>
             </label>
 
             <input
               id="gig-start-time"
-              type="datetime-local"
+              type="time"
               value={value.startDateTime || ""}
               onChange={(event) =>
                 updateField("startDateTime", event.target.value)
               }
+              onClick={(event) => event.currentTarget.showPicker()}
               className={inputClass}
             />
 
@@ -90,9 +92,13 @@ export default function GigForm({ value = {}, onChange, errors = {} }) {
             )}
           </div>
 
+          {/* Gig end time with date for gigs that ends after midnight */}
           <div className="space-y-2">
             <label htmlFor="gig-end-time" className={labelClass}>
-              End Date & Time
+              Event Ends At{" "}
+              <span className="text-foreground-muted">
+                (Date & Time — 24-hour format)
+              </span>
             </label>
 
             <input
@@ -102,6 +108,7 @@ export default function GigForm({ value = {}, onChange, errors = {} }) {
               onChange={(event) =>
                 updateField("endDateTime", event.target.value)
               }
+              onClick={(event) => event.currentTarget.showPicker()}
               className={inputClass}
             />
 
@@ -111,9 +118,11 @@ export default function GigForm({ value = {}, onChange, errors = {} }) {
           </div>
         </div>
 
+        {/* Time zone selector */}
+
         <div className="space-y-2">
           <label htmlFor="gig-timezone" className={labelClass}>
-            Timezone
+            Event Timezone
           </label>
 
           <select
@@ -122,15 +131,27 @@ export default function GigForm({ value = {}, onChange, errors = {} }) {
             onChange={(event) => updateField("timezone", event.target.value)}
             className={inputClass}
           >
-            <option value="Asia/Kolkata">India Standard Time (IST)</option>
-            <option value="UTC">UTC</option>
+            <option value="Asia/Kolkata">
+              Kolkata / Delhi — IST (UTC+05:30)
+            </option>
+            <option value="Europe/London">London — UK Time</option>
+            <option value="America/New_York">New York — Eastern Time</option>
+            <option value="Asia/Tokyo">Tokyo — Japan Standard Time</option>
+            <option value="UTC">
+              UTC — Coordinated Universal Time (UTC+00:00)
+            </option>
           </select>
+
+          <p className="text-xs leading-5 text-foreground-muted">
+            All event times are interpreted using the selected timezone. UTC is
+            the global reference time, not a local city timezone.
+          </p>
         </div>
       </div>
 
       <div className="border-t border-border" />
 
-      {/* Venue */}
+      {/*================= Venue=========== */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <MapPin size={16} className="text-accent" />
@@ -194,9 +215,7 @@ export default function GigForm({ value = {}, onChange, errors = {} }) {
           />
         </div>
       </div>
-
       <div className="border-t border-border" />
-
       {/* Entry */}
       <label className="flex cursor-pointer items-center gap-3">
         <input
@@ -212,6 +231,27 @@ export default function GigForm({ value = {}, onChange, errors = {} }) {
           </span>
           <span className="mt-1 block text-xs text-foreground-secondary">
             This gig does not require a paid ticket.
+          </span>
+        </span>
+      </label>
+
+      {/* Featured Event checkbox */}
+
+      <label className="flex cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          checked={Boolean(value.isFeatured)}
+          onChange={(event) => updateField("isFeatured", event.target.checked)}
+          className="size-4 accent-[var(--accent)]"
+        />
+
+        <span>
+          <span className="block text-sm font-medium text-foreground">
+            Featured Event
+          </span>
+          <span className="mt-1 block text-xs text-foreground-secondary">
+            Give this Gig priority placement on the DXM India website. Maximum
+            three featured Gigs are allowed.
           </span>
         </span>
       </label>
