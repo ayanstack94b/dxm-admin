@@ -2,13 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, X, ChevronRight } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Menu, X, LogOut } from "lucide-react";
+import { clearAuthToken } from "@/lib/api";
 import { mainNavigation, mobileNavigation } from "@/config/navigation";
 
 export default function MobileNavigation() {
   const pathname = usePathname();
+  const router = useRouter();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+
+  function handleLogout() {
+    setIsMoreOpen(false);
+    clearAuthToken();
+    router.replace("/login");
+  }
 
   const isActive = (href) =>
     pathname === href || (href !== "/" && pathname.startsWith(href));
@@ -67,6 +75,17 @@ export default function MobileNavigation() {
                   </Link>
                 );
               })}
+            </div>
+            {/* Logout */}
+            <div className="border-t border-border p-3">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
+              >
+                <LogOut size={18} strokeWidth={1.8} />
+                <span>Logout</span>
+              </button>
             </div>
           </div>
         )}
