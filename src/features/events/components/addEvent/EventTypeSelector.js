@@ -19,7 +19,11 @@ const EVENT_TYPES = [
   },
 ];
 
-export default function EventTypeSelector({ value, onChange }) {
+export default function EventTypeSelector({
+  value,
+  onChange,
+  disabled = false,
+}) {
   return (
     <section className="space-y-4">
       <div>
@@ -37,17 +41,21 @@ export default function EventTypeSelector({ value, onChange }) {
           const Icon = eventType.icon;
           const isSelected = value === eventType.value;
 
+
           return (
             <button
               key={eventType.value}
               type="button"
-              onClick={() => onChange?.(eventType.value)}
+              onClick={() => {
+                if (!disabled) onChange?.(eventType.value);
+              }}
+              disabled={disabled}
               aria-pressed={isSelected}
               className={`relative flex min-h-40 flex-col items-start rounded-xl border p-5 text-left ${
                 isSelected
                   ? "border-accent bg-accent-soft"
                   : "border-border bg-surface hover:border-border-strong"
-              }`}
+              } ${disabled ? "cursor-not-allowed opacity-70" : ""}`}
             >
               <div className="flex w-full items-center justify-between">
                 <div

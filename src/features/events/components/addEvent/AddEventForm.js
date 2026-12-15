@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -23,6 +23,7 @@ import TourStopsManager from "./TourStopsManager";
 import PosterUploader from "./PosterUploader";
 import TicketingForm from "./TicketingForm";
 import LivePreview from "./LivePreview";
+import Swal from "sweetalert2";
 
 const initialForm = {
   type: "gig",
@@ -50,6 +51,158 @@ const initialForm = {
   bands: [],
   stops: [],
 };
+
+
+// Converts an ISO date-time into date and time parts in the event's timezone.
+
+function getZonedDateParts(value, timezone) {
+  if (!value) return {};
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return {};
+
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+
+  return {
+    date: `${values.year}-${values.month}-${values.day}`,
+    time: `${values.hour}:${values.minute}`,
+    dateTime: `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`,
+  };
+}
+
+// Converts a date and time in the specified timezone into a UTC ISO timestamp.
+function zonedDateTimeToISO(value, timezone) {
+  if (!value) return null;
+
+  const [datePart, timePart] = value.split("T");
+
+  if (!datePart || !timePart) {
+    throw new Error("Invalid event date or time.");
+  }
+
+  const [year, month, day] = datePart.split("-").map(Number);
+  const [hour, minute] = timePart.split(":").map(Number);
+
+  const targetUTC = Date.UTC(year, month - 1, day, hour, minute);
+
+  let timestamp = targetUTC;
+
+  for (let i = 0; i < 3; i++) {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(timestamp));
+
+    const values = Object.fromEntries(
+      parts.map(({ type, value }) => [type, value])
+    );
+
+    const zonedUTC = Date.UTC(
+      Number(values.year),
+      Number(values.month) - 1,
+      Number(values.day),
+      Number(values.hour),
+      Number(values.minute)
+    );
+
+    const offset = zonedUTC - timestamp;
+    const adjustedTimestamp = targetUTC - offset;
+
+    if (adjustedTimestamp === timestamp) break;
+
+    timestamp = adjustedTimestamp;
+  }
+
+  return new Date(timestamp).toISOString();
+}
+
+// Maps the backend event response into the form's initial state for editing.
+
+function mapEventToForm(event) {
+  const timezone = event.timezone || "Asia/Kolkata";
+
+  const startParts = getZonedDateParts(event.startDateTime, timezone);
+
+  const endParts = getZonedDateParts(event.endDateTime, timezone);
+
+  return {
+    ...initialForm,
+    type: event.type || "gig",
+    title: event.title || "",
+    description: event.description || "",
+    status: event.status || "draft",
+    poster: event.poster || null,
+
+    ticketing: {
+      platform: event.ticketing?.platform || "",
+      customPlatformName: event.ticketing?.customPlatformName || "",
+      url: event.ticketing?.url || "",
+    },
+
+    timezone,
+    eventDate: event.eventDate || startParts.date || "",
+    startDateTime: startParts.time || "",
+    endDateTime: endParts.dateTime || "",
+
+    venue: {
+      name: event.venue?.name || "",
+      city: event.venue?.city || "",
+      address: event.venue?.address || "",
+    },
+
+    program: Array.isArray(event.program)
+      ? event.program.map((entry) => ({
+          ...entry,
+          linkUrl: entry.linkUrl || "",
+          description: entry.description || "",
+          startTime: entry.startTime || "",
+          endTime: entry.endTime || "",
+        }))
+      : [],
+
+    isFree: Boolean(event.isFree),
+    isFeatured: Boolean(event.isFeatured),
+
+    bands: Array.isArray(event.bands)
+      ? event.bands.map((band) => ({
+          bandName: band.bandName || "",
+          linkUrl: band.linkUrl || "",
+        }))
+      : [],
+
+    stops: Array.isArray(event.stops)
+      ? event.stops.map((stop) => ({
+          city: stop.city || "",
+          eventName: stop.eventName || "",
+          date: stop.date || "",
+          ticketing: {
+            platform: stop.ticketing?.platform || "",
+            customPlatformName: stop.ticketing?.customPlatformName || "",
+            url: stop.ticketing?.url || "",
+          },
+        }))
+      : [],
+  };
+}
+
 
 function getTicketingPayload(ticketing) {
   const result = {};
@@ -92,14 +245,18 @@ function validateForm(form) {
       errors.venueCity = "Venue city is required.";
     }
 
-    if (form.startDateTime && form.endDateTime) {
-      if (
-        new Date(form.endDateTime).getTime() <=
-        new Date(form.startDateTime).getTime()
-      ) {
-        errors.endDateTime = "End time must be later than start time.";
-      }
-    }
+   if (form.startDateTime && form.endDateTime && form.eventDate) {
+     const startDateTime = zonedDateTimeToISO(
+       `${form.eventDate}T${form.startDateTime}`,
+       form.timezone,
+     );
+
+     const endDateTime = zonedDateTimeToISO(form.endDateTime, form.timezone);
+
+     if (new Date(endDateTime) <= new Date(startDateTime)) {
+       errors.endDateTime = "End time must be later than start time.";
+     }
+   }
 
     form.program.forEach((entry, index) => {
       if (!entry.name?.trim()) {
@@ -215,13 +372,16 @@ function buildPayload(form) {
       return cleanEntry;
     });
 
-    if (form.startDateTime) {
-      payload.startDateTime = new Date(form.startDateTime).toISOString();
+    if (form.startDateTime && form.eventDate) {
+      payload.startDateTime = zonedDateTimeToISO(
+        `${form.eventDate}T${form.startDateTime}`,
+        form.timezone,
+      );
     }
 
-    if (form.endDateTime) {
-      payload.endDateTime = new Date(form.endDateTime).toISOString();
-    }
+    payload.endDateTime = form.endDateTime
+      ? zonedDateTimeToISO(form.endDateTime, form.timezone)
+      : null;
   }
 
   if (form.type === "tour") {
@@ -257,7 +417,7 @@ function buildPayload(form) {
   return payload;
 }
 
-export default function AddEventForm() {
+export default function AddEventForm({ eventId = null }) {
   const router = useRouter();
 
   const [form, setForm] = useState(initialForm);
@@ -265,6 +425,41 @@ export default function AddEventForm() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [loadingEvent, setLoadingEvent] = useState(Boolean(eventId));
+
+  // Fetches the existing event and populates the form when editing.
+  useEffect(() => {
+    if (!eventId) return;
+
+    let isMounted = true;
+
+    const fetchEvent = async () => {
+      setLoadingEvent(true);
+      setSubmitError("");
+
+      try {
+        const response = await apiRequest(`/events/admin/${eventId}`);
+
+        if (isMounted && response?.data) {
+          setForm(mapEventToForm(response.data));
+        }
+      } catch (error) {
+        if (isMounted) {
+          setSubmitError(error.message || "Unable to load event details.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingEvent(false);
+        }
+      }
+    };
+
+    fetchEvent();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [eventId]);
 
   const updateForm = (updates) => {
     setForm((current) => ({
@@ -328,22 +523,50 @@ export default function AddEventForm() {
     try {
       const payload = buildPayload(form);
 
-      const response = await apiRequest("/events/admin", {
-        method: "POST",
-        body: payload,
-      });
+      // Event type cannot be changed after creation.
+      if (eventId) {
+        delete payload.type;
+      }
 
-      setSuccessMessage(response?.message || "Event created successfully.");
+      const response = await apiRequest(
+        eventId ? `/events/admin/${eventId}` : "/events/admin",
+        {
+          method: eventId ? "PATCH" : "POST",
+          body: payload,
+        },
+      );
 
-      const createdEventId = response?.data?._id;
+      setSuccessMessage(
+        response?.message ||
+          (eventId
+            ? "Event updated successfully."
+            : "Event created successfully."),
+      );
 
-      console.log("Created Event ID:", createdEventId);
-      console.log("Created Event:", response?.data);
+      if (eventId) {
+        await Swal.fire({
+          title: "Event Updated!",
+          text: "Your event has been updated successfully.",
+          icon: "success",
+          background: "#151515",
+          color: "#ffffff",
+          confirmButtonColor: "#C2184B",
+          confirmButtonText: "Continue",
+          customClass: {
+            popup: "rounded-2xl",
+            confirmButton: "rounded-lg px-5 py-2",
+          },
+        });
 
-      if (createdEventId) {
-        router.push(`/events/${createdEventId}`);
-      } else {
         router.push("/events/list");
+      } else {
+        const createdEventId = response?.data?._id;
+
+        if (createdEventId) {
+          router.push(`/events/${createdEventId}`);
+        } else {
+          router.push("/events/list");
+        }
       }
 
       router.refresh();
@@ -356,13 +579,28 @@ export default function AddEventForm() {
     }
   };
 
+  if (loadingEvent) {
+    return (
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-3">
+        <LoaderCircle size={30} className="animate-spin text-accent" />
+        <p className="text-sm text-foreground-secondary">
+          Loading event details...
+        </p>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Create Event</h1>
+          <h1 className="text-2xl font-bold text-foreground">
+            {eventId ? "Edit Event" : "Create Event"}
+          </h1>
           <p className="mt-1 text-sm text-foreground-secondary">
-            Create a new gig or tour for DXM India.
+            {eventId
+              ? "Update event details for DXM India."
+              : "Create a new gig or tour for DXM India."}
           </p>
         </div>
 
@@ -376,7 +614,11 @@ export default function AddEventForm() {
         </button>
       </div>
 
-      <EventTypeSelector value={form.type} onChange={changeType} />
+      <EventTypeSelector
+        value={form.type}
+        onChange={changeType}
+        disabled={Boolean(eventId)}
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.85fr)] lg:gap-8">
         <div className="min-w-0 space-y-5">
@@ -457,7 +699,7 @@ export default function AddEventForm() {
               {submitting ? (
                 <>
                   <LoaderCircle size={17} className="animate-spin" />
-                  Creating Event...
+                  {eventId ? "Updating Event..." : "Creating Event..."}
                 </>
               ) : (
                 <>
@@ -466,7 +708,11 @@ export default function AddEventForm() {
                   ) : (
                     <Send size={17} />
                   )}
-                  {form.status === "draft" ? "Save Draft" : "Publish Event"}
+                  {eventId
+                    ? "Update Event"
+                    : form.status === "draft"
+                      ? "Save Draft"
+                      : "Publish Event"}
                 </>
               )}
             </button>

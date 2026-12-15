@@ -154,13 +154,22 @@ function EventCard({ event }) {
             : `${event.program?.length || 0} programme entries`}
         </span>
 
-        <Link
-          href={`/events/${event._id}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent transition-colors hover:opacity-80"
-        >
-          View event
-          <ArrowUpRight size={14} />
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link
+            href={`/events/${event._id}/edit`}
+            className="text-xs font-semibold text-foreground-secondary transition-colors hover:text-accent"
+          >
+            Edit
+          </Link>
+
+          <Link
+            href={`/events/${event._id}`}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent transition-colors hover:opacity-80"
+          >
+            View event
+            <ArrowUpRight size={14} />
+          </Link>
+        </div>
       </div>
     </article>
   );
