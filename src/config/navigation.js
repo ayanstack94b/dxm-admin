@@ -6,6 +6,7 @@ import {
   NotebookTabs,
   Shirt,
   Images,
+  Camera,
 } from "lucide-react";
 
 export const mainNavigation = [
@@ -23,6 +24,11 @@ export const mainNavigation = [
     name: "Band Directory",
     href: "/artists",
     icon: NotebookTabs,
+  },
+  {
+    name: "Gallery",
+    href: "/gallery",
+    icon: Camera,
   },
   {
     name: "Merchandise",
