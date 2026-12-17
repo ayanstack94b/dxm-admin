@@ -139,25 +139,32 @@ export default function GalleryHome() {
 
   const initialFetchStarted = useRef(false);
 
-const fetchGallery = useCallback(async (params = {}) => {
-  try {
-    const response = await getGallery({
-      page: 1,
-      limit: 20,
-      ...params,
-    });
+const fetchGallery = useCallback(
+  async (params = {}, { manageRefreshing = true } = {}) => {
+    try {
+      const response = await getGallery({
+        page: 1,
+        limit: 20,
+        ...params,
+      });
 
-    setGalleryResponse(response);
-    setError("");
-    return true;
-  } catch (err) {
-    console.error("Gallery API Error:", err);
-    setError(err.message || "Failed to load Gallery.");
-    return false;
-  } finally {
-    setLoading(false);
-  }
-}, []);
+      setGalleryResponse(response);
+      setError("");
+      return true;
+    } catch (err) {
+      console.error("Gallery API Error:", err);
+      setError(err.message || "Failed to load Gallery.");
+      return false;
+    } finally {
+      setLoading(false);
+
+      if (manageRefreshing) {
+        setRefreshing(false);
+      }
+    }
+  },
+  [],
+);
 
   useEffect(() => {
     if (initialFetchStarted.current) return;
@@ -173,7 +180,9 @@ const handleRefresh = async () => {
   const startTime = Date.now();
 
   try {
-    const success = await fetchGallery(filters);
+    const success = await fetchGallery(filters, {
+      manageRefreshing: false,
+    });
 
     if (success) {
       await Swal.fire({
