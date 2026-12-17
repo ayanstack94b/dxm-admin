@@ -1,65 +1,419 @@
 "use client";
 
-import { Images, Upload, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Swal from "sweetalert2";
+
+import GalleryGrid from "./GalleryGrid";
+import GalleryHeader from "./GalleryHeader";
+import GalleryStats from "./GalleryStats";
+import GalleryFilters from "./GalleryFilters";
+import GalleryUploader from "./GalleryUploader";
+
+import {
+  getGallery,
+  getGalleryEvents,
+  uploadGalleryImages,
+  deleteGalleryImage,
+} from "./gallery";
+
+const DEFAULT_FILTERS = {
+  search: "",
+  year: "",
+  event: "",
+  photoType: "all",
+  sort: "latest",
+};
+
+const EMPTY_PHOTOS = [];
+
+function getEventId(photo) {
+  const event = photo.event || photo.eventId;
+
+  if (typeof event === "string") return event;
+  return event?._id || event?.id || "";
+}
+
+function getEventLabel(photo, eventId) {
+  const event =
+    photo.event && typeof photo.event === "object" ? photo.event : {};
+
+  return (
+    event.title ||
+    event.name ||
+    photo.eventTitle ||
+    photo.eventName ||
+    `Event ${eventId.slice(-6)}`
+  );
+}
+
+function getPhotoYear(photo) {
+  const date = photo.photoDate || photo.createdAt || photo.date;
+
+  if (!date) return "";
+
+  const parsedDate = new Date(date);
+
+  return Number.isNaN(parsedDate.getTime())
+    ? ""
+    : String(parsedDate.getFullYear());
+}
+
+function extractEvents(response) {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.events)) return response.events;
+  if (Array.isArray(response?.data?.events)) return response.data.events;
+  if (Array.isArray(response?.data)) return response.data;
+
+  return [];
+}
 
 export default function GalleryHome() {
+  const [isUploaderOpen, setIsUploaderOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [galleryResponse, setGalleryResponse] = useState(null);
+  const [error, setError] = useState("");
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+
+  const [deletingPhotoId, setDeletingPhotoId] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+
+  const [publishedEvents, setPublishedEvents] = useState([]);
+  const [loadingEvents, setLoadingEvents] = useState(true);
+  const [eventsError, setEventsError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchPublishedEvents() {
+      try {
+        const response = await getGalleryEvents();
+        const eventList = extractEvents(response);
+
+        if (!cancelled) {
+          setPublishedEvents(eventList);
+          setEventsError("");
+
+          console.log("Published Gallery Events:", eventList);
+        }
+      } catch (err) {
+        console.error("Gallery Events API Error:", err);
+
+        if (!cancelled) {
+          setEventsError(err.message || "Failed to load published events.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingEvents(false);
+        }
+      }
+    }
+
+    fetchPublishedEvents();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const [uploading, setUploading] = useState(false);
+
+  const initialFetchStarted = useRef(false);
+
+  const fetchGallery = useCallback(async (params = {}) => {
+    try {
+      const response = await getGallery({
+        page: 1,
+        limit: 20,
+        ...params,
+      });
+
+      setGalleryResponse(response);
+      setError("");
+    } catch (err) {
+      console.error("Gallery API Error:", err);
+      setError(err.message || "Failed to load Gallery.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (initialFetchStarted.current) return;
+
+    initialFetchStarted.current = true;
+
+    fetchGallery(DEFAULT_FILTERS);
+  }, [fetchGallery]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await fetchGallery(filters);
+  };
+
+  const handleFilterChange = (key, value) => {
+    const nextFilters = {
+      ...filters,
+      [key]: value,
+    };
+
+    setFilters(nextFilters);
+    setRefreshing(true);
+    fetchGallery(nextFilters);
+  };
+
+  const handleClearFilters = () => {
+    setFilters(DEFAULT_FILTERS);
+    setRefreshing(true);
+    fetchGallery(DEFAULT_FILTERS);
+  };
+
+  const handleDeletePhoto = async (photoId) => {
+    if (!photoId || deletingPhotoId) return;
+
+    try {
+      setDeletingPhotoId(photoId);
+      setDeleteError("");
+
+      await deleteGalleryImage(photoId);
+
+      setGalleryResponse((previous) => {
+        if (!previous) return previous;
+
+        return {
+          ...previous,
+          photos: (previous.photos || []).filter(
+            (photo) => photo._id !== photoId,
+          ),
+          pagination: previous.pagination
+            ? {
+                ...previous.pagination,
+                total: Math.max(0, (previous.pagination.total ?? 0) - 1),
+              }
+            : previous.pagination,
+        };
+      });
+
+      await Swal.fire({
+        title: "Photograph deleted",
+        text: "The photograph has been removed from the gallery.",
+        icon: "success",
+        confirmButtonColor: "#641B32",
+      });
+    } catch (err) {
+      console.error("Gallery Delete Error:", err);
+      setDeleteError(err.message || "Failed to delete photograph.");
+    } finally {
+      setDeletingPhotoId(null);
+    }
+  };
+
+  const handleUpload = async ({ files, eventId, photoDate }) => {
+    if (uploading) return;
+
+    try {
+      setUploading(true);
+
+      const response = await uploadGalleryImages({
+        files,
+        eventId,
+        photoDate,
+      });
+
+      console.log("Gallery Upload Response:", response);
+
+      await Swal.fire({
+        title: "Upload successful",
+        text: `${files.length} photograph${files.length !== 1 ? "s" : ""} uploaded successfully.`,
+        icon: "success",
+        confirmButtonColor: "#641B32",
+      });
+
+      setIsUploaderOpen(false);
+
+      setRefreshing(true);
+      await fetchGallery(filters);
+    } catch (err) {
+      console.error("Gallery Upload Error:", err);
+
+      await Swal.fire({
+        title: "Upload failed",
+        text: err.message || "Failed to upload photographs.",
+        icon: "error",
+        confirmButtonColor: "#641B32",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const photos = galleryResponse?.photos || EMPTY_PHOTOS;
+
+  const stats = useMemo(() => {
+    const eventPhotos = photos.filter((photo) => Boolean(getEventId(photo)));
+
+    const standalonePhotos = photos.filter((photo) => !getEventId(photo));
+
+    const representedEvents = new Set(
+      eventPhotos.map((photo) => getEventId(photo)).filter(Boolean),
+    );
+
+    return {
+      totalPhotos: galleryResponse?.pagination?.total ?? photos.length,
+      eventLinked: eventPhotos.length,
+      standalone: standalonePhotos.length,
+      eventsRepresented: representedEvents.size,
+    };
+  }, [galleryResponse, photos]);
+
+  const years = useMemo(() => {
+    const uniqueYears = [...new Set(photos.map(getPhotoYear).filter(Boolean))];
+
+    return uniqueYears
+      .sort((a, b) => Number(b) - Number(a))
+      .map((year) => ({
+        value: year,
+        label: year,
+      }));
+  }, [photos]);
+
+  const events = useMemo(() => {
+    return publishedEvents
+      .filter((event) => Number(event.galleryPhotoCount ?? 0) > 0)
+      .map((event) => ({
+        value: event._id,
+        label: event.title || "Untitled event",
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [publishedEvents]);
+
   return (
     <section className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="h-px w-5 bg-accent" />
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
-              Website Content
-            </p>
-          </div>
+      <GalleryHeader
+        onUpload={() => setIsUploaderOpen(true)}
+        onRefresh={handleRefresh}
+        refreshing={refreshing}
+      />
 
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Gallery Management
-          </h1>
+      <GalleryStats stats={stats} loading={loading} />
 
-          <p className="mt-1 text-sm text-foreground-secondary">
-            Manage photographs from DXM India events and standalone collections.
-          </p>
+      <GalleryFilters
+        search={filters.search}
+        year={filters.year}
+        event={filters.event}
+        photoType={filters.photoType}
+        sort={filters.sort}
+        years={years}
+        events={events}
+        onSearchChange={(value) => handleFilterChange("search", value)}
+        onYearChange={(value) => handleFilterChange("year", value)}
+        onEventChange={(value) => handleFilterChange("event", value)}
+        onPhotoTypeChange={(value) => {
+          const nextFilters = {
+            ...filters,
+            photoType: value,
+            event: value === "standalone" ? "" : filters.event,
+          };
+
+          setFilters(nextFilters);
+          setRefreshing(true);
+          fetchGallery(nextFilters);
+        }}
+        onSortChange={(value) => handleFilterChange("sort", value)}
+        onClear={handleClearFilters}
+      />
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+        >
+          {error}
         </div>
+      )}
 
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled
-            className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground-secondary opacity-50"
-          >
-            <RefreshCw size={14} />
-            Refresh
-          </button>
-
-          <button
-            type="button"
-            disabled
-            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white opacity-50"
-          >
-            <Upload size={15} />
-            Upload Photos
-          </button>
+      {deleteError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+        >
+          {deleteError}
         </div>
-      </div>
+      )}
 
-      {/* Initial placeholder */}
-      <div className="flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface px-5 py-12 text-center">
-        <div className="flex size-14 items-center justify-center rounded-2xl border border-border bg-background text-accent">
-          <Images size={27} />
-        </div>
+      {!error && (
+        <GalleryGrid
+          photos={photos}
+          loading={loading}
+          onDelete={handleDeletePhoto}
+          deletingPhotoId={deletingPhotoId}
+        />
+      )}
 
-        <h2 className="mt-4 text-base font-semibold text-foreground">
-          Gallery workspace
-        </h2>
+      {isUploaderOpen && (
+        <>
+          {loadingEvents ? (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-4 text-sm text-foreground">
+                <span className="size-5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+                Loading published events...
+              </div>
+            </div>
+          ) : eventsError ? (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+              <div className="w-full max-w-md rounded-xl border border-border bg-surface p-5">
+                <h3 className="font-semibold text-foreground">
+                  Unable to load events
+                </h3>
 
-        <p className="mt-2 max-w-md text-sm leading-6 text-foreground-secondary">
-          Your event photographs and standalone collections will be managed
-          here.
-        </p>
-      </div>
+                <p className="mt-2 text-sm text-error">{eventsError}</p>
+
+                <div className="mt-5 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsUploaderOpen(false)}
+                    className="rounded-lg border border-border px-4 py-2 text-xs text-foreground-secondary"
+                  >
+                    Close
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoadingEvents(true);
+                      setEventsError("");
+
+                      getGalleryEvents()
+                        .then((response) => {
+                          setPublishedEvents(extractEvents(response));
+                        })
+                        .catch((err) => {
+                          setEventsError(
+                            err.message || "Failed to load published events.",
+                          );
+                        })
+                        .finally(() => {
+                          setLoadingEvents(false);
+                        });
+                    }}
+                    className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    Retry
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <GalleryUploader
+              events={publishedEvents}
+              onUpload={handleUpload}
+              uploading={uploading}
+              onClose={() => setIsUploaderOpen(false)}
+            />
+          )}
+        </>
+      )}
     </section>
   );
 }
