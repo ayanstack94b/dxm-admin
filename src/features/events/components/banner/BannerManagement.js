@@ -23,8 +23,9 @@ const INITIAL_FORM = {
   subtitle: "",
 };
 
-async function requestBanners() {
-  const response = await apiRequest("/banners/admin");
+async function requestBanners(category = "events") {
+  const response = await apiRequest(`/banners/admin?category=${category}`);
+
   return response?.banners || [];
 }
 
@@ -37,55 +38,59 @@ export default function BannerManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
-
+  const [selectedCategory, setSelectedCategory] = useState("events");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   // Initial banner loading
-  useEffect(() => {
-    let cancelled = false;
+useEffect(() => {
+  let cancelled = false;
 
-    async function initialize() {
-      try {
-        const data = await requestBanners();
+  setLoading(true);
+  setBanners([]);
+  setError("");
 
-        if (!cancelled) {
-          setBanners(data);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message || "Failed to load banners.");
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+  async function initialize() {
+    try {
+      const data = await requestBanners(selectedCategory);
+
+      if (!cancelled) {
+        setBanners(data);
+      }
+    } catch (err) {
+      if (!cancelled) {
+        setError(err.message || "Failed to load banners.");
+      }
+    } finally {
+      if (!cancelled) {
+        setLoading(false);
       }
     }
-
-    initialize();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-const handleRefresh = useCallback(async () => {
-  try {
-    setLoading(true);
-    setError("");
-    setSuccess("");
-
-    const data = await requestBanners();
-    setBanners(data);
-
-    setSuccess("Banners refreshed successfully.");
-  } catch (err) {
-    setError(err.message || "Failed to refresh banners.");
-  } finally {
-    setLoading(false);
   }
-}, []);
+
+  initialize();
+
+  return () => {
+    cancelled = true;
+  };
+}, [selectedCategory]);
+
+  const handleRefresh = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+      setSuccess("");
+
+      const data = await requestBanners(selectedCategory);
+      setBanners(data);
+
+      setSuccess("Banners refreshed successfully.");
+    } catch (err) {
+      setError(err.message || "Failed to refresh banners.");
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedCategory]);
 
   const handleAddNew = () => {
     setEditingBanner(null);
@@ -172,6 +177,7 @@ const handleRefresh = useCallback(async () => {
       }
 
       const payload = {
+        category: selectedCategory,
         title: formData.title.trim(),
         eyebrow: formData.eyebrow.trim(),
         subtitle: formData.subtitle.trim(),
@@ -202,7 +208,7 @@ const handleRefresh = useCallback(async () => {
         });
       }
 
-      const updatedBanners = await requestBanners();
+      const updatedBanners = await requestBanners(selectedCategory);
 
       updatedBanners.sort(
         (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
@@ -272,12 +278,48 @@ const handleRefresh = useCallback(async () => {
           </div>
 
           <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-            Events Page Banners
+            {selectedCategory === "events"
+              ? "Event Banners"
+              : "Gallery Banners"}
           </h2>
 
           <p className="mt-1 text-sm text-foreground-secondary">
-            Add, edit and manage banners displayed on the public Events page.
+            {selectedCategory === "events"
+              ? "Add, edit and manage banners displayed on the public Events page."
+              : "Add, edit and manage banners displayed on the Gallery page."}
           </p>
+
+          <div className="mt-4 inline-flex rounded-lg border border-border bg-background p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory("events");
+                handleCancel();
+              }}
+              className={`rounded-md px-4 py-2 text-xs font-semibold transition-colors ${
+                selectedCategory === "events"
+                  ? "bg-accent text-white"
+                  : "text-foreground-secondary hover:text-foreground"
+              }`}
+            >
+              Event Banners
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory("gallery");
+                handleCancel();
+              }}
+              className={`rounded-md px-4 py-2 text-xs font-semibold transition-colors ${
+                selectedCategory === "gallery"
+                  ? "bg-accent text-white"
+                  : "text-foreground-secondary hover:text-foreground"
+              }`}
+            >
+              Gallery Banners
+            </button>
+          </div>
         </div>
 
         <div className="flex gap-2">
@@ -339,7 +381,9 @@ const handleRefresh = useCallback(async () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-foreground">
-            Existing Banners
+            {selectedCategory === "events"
+              ? "Existing Event Banners"
+              : "Existing Gallery Banners"}
           </h3>
 
           <span className="text-xs text-foreground-muted">
@@ -383,7 +427,7 @@ const handleRefresh = useCallback(async () => {
                 {banner.image?.url ? (
                   <img
                     src={banner.image.url}
-                    alt={banner.title || "Events banner"}
+                    alt={banner.title || `${selectedCategory} banner`}
                     className="h-44 w-full object-cover"
                   />
                 ) : (
