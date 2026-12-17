@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import Swal from "sweetalert2";
 
-export default function GalleryCard({ photo, onDelete, deleting = false }) {
+export default function GalleryCard({ photo, onDelete, onImageClick, deleting = false }) {
   const event = photo?.eventSnapshot;
   const imageUrl = photo?.image?.url;
 
@@ -48,12 +48,19 @@ export default function GalleryCard({ photo, onDelete, deleting = false }) {
     <article className="group overflow-hidden rounded-xl border border-border bg-surface transition-all duration-200 hover:border-accent/40 hover:bg-surface-elevated">
       <div className="relative aspect-[4/3] overflow-hidden bg-background">
         {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={title}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
+          <button
+            type="button"
+            onClick={() => onImageClick?.(photo)}
+            aria-label={`View ${title}`}
+            className="absolute inset-0 h-full w-full cursor-zoom-in"
+          >
+            <img
+              src={imageUrl}
+              alt={title}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          </button>
         ) : (
           <div className="flex h-full items-center justify-center text-foreground-muted">
             <Images size={32} strokeWidth={1.5} />

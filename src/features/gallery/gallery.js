@@ -4,15 +4,7 @@ import { apiRequest } from "@/lib/api";
 export async function getGallery(params = {}) {
   const query = new URLSearchParams();
 
- const allowedParams = [
-   "page",
-   "limit",
-   "search",
-   "year",
-   "event",
-   "photoType",
-   "sort",
- ];
+ const allowedParams = ["page","limit","search","year","event","photoType","sort"];
 
   allowedParams.forEach((key) => {
     const value = params[key];
@@ -24,7 +16,9 @@ export async function getGallery(params = {}) {
 
   const queryString = query.toString();
 
-  return apiRequest(`/gallery${queryString ? `?${queryString}` : ""}`);
+  return apiRequest(`/gallery${queryString ? `?${queryString}` : ""}`, {
+    cache: "no-store",
+  });
 }
 
 // Get published events for the uploader

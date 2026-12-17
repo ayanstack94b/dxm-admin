@@ -15,6 +15,7 @@ import {
   uploadGalleryImages,
   deleteGalleryImage,
 } from "./gallery";
+import { X } from "lucide-react";
 
 const DEFAULT_FILTERS = {
   search: "",
@@ -82,6 +83,9 @@ export default function GalleryHome() {
   const [loadingEvents, setLoadingEvents] = useState(true);
   const [eventsError, setEventsError] = useState("");
 
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
+
+
   useEffect(() => {
     let cancelled = false;
 
@@ -93,8 +97,6 @@ export default function GalleryHome() {
         if (!cancelled) {
           setPublishedEvents(eventList);
           setEventsError("");
-
-          console.log("Published Gallery Events:", eventList);
         }
       } catch (err) {
         console.error("Gallery Events API Error:", err);
@@ -118,26 +120,44 @@ export default function GalleryHome() {
 
   const [uploading, setUploading] = useState(false);
 
+  useEffect(() => {
+    if (!selectedPhoto) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setSelectedPhoto(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedPhoto]);
+
+
   const initialFetchStarted = useRef(false);
 
-  const fetchGallery = useCallback(async (params = {}) => {
-    try {
-      const response = await getGallery({
-        page: 1,
-        limit: 20,
-        ...params,
-      });
+const fetchGallery = useCallback(async (params = {}) => {
+  try {
+    const response = await getGallery({
+      page: 1,
+      limit: 20,
+      ...params,
+    });
 
-      setGalleryResponse(response);
-      setError("");
-    } catch (err) {
-      console.error("Gallery API Error:", err);
-      setError(err.message || "Failed to load Gallery.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+    setGalleryResponse(response);
+    setError("");
+    return true;
+  } catch (err) {
+    console.error("Gallery API Error:", err);
+    setError(err.message || "Failed to load Gallery.");
+    return false;
+  } finally {
+    setLoading(false);
+  }
+}, []);
 
   useEffect(() => {
     if (initialFetchStarted.current) return;
@@ -147,10 +167,36 @@ export default function GalleryHome() {
     fetchGallery(DEFAULT_FILTERS);
   }, [fetchGallery]);
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchGallery(filters);
-  };
+const handleRefresh = async () => {
+  setRefreshing(true);
+
+  const startTime = Date.now();
+
+  try {
+    const success = await fetchGallery(filters);
+
+    if (success) {
+      await Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: "success",
+        title: "Gallery refreshed successfully!",
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true,
+      });
+    }
+  } finally {
+    const elapsed = Date.now() - startTime;
+    const remainingTime = Math.max(0, 600 - elapsed);
+
+    if (remainingTime > 0) {
+      await new Promise((resolve) => setTimeout(resolve, remainingTime));
+    }
+
+    setRefreshing(false);
+  }
+};
 
   const handleFilterChange = (key, value) => {
     const nextFilters = {
@@ -347,8 +393,39 @@ export default function GalleryHome() {
           photos={photos}
           loading={loading}
           onDelete={handleDeletePhoto}
+          onImageClick={setSelectedPhoto}
           deletingPhotoId={deletingPhotoId}
         />
+      )}
+
+      {selectedPhoto && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedPhoto(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photograph preview"
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedPhoto(null)}
+            aria-label="Close photograph preview"
+            className="absolute right-4 top-4 z-10 flex size-11 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white transition-colors hover:bg-white/20"
+          >
+            <X size={22} />
+          </button>
+
+          <div
+            className="relative flex max-h-[90vh] max-w-[95vw] items-center justify-center"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <img
+              src={selectedPhoto.image?.url}
+              alt={selectedPhoto.eventSnapshot?.title || "Gallery photograph"}
+              className="max-h-[85vh] max-w-full rounded-lg object-contain shadow-2xl"
+            />
+          </div>
+        </div>
       )}
 
       {isUploaderOpen && (

@@ -9,7 +9,9 @@ import {
   X,
   Loader2,
   RefreshCw,
+  LoaderCircle,
   Images,
+  CheckCircle2,
 } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
@@ -68,20 +70,22 @@ export default function BannerManagement() {
     };
   }, []);
 
-  const handleRefresh = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
-      setSuccess("");
+const handleRefresh = useCallback(async () => {
+  try {
+    setLoading(true);
+    setError("");
+    setSuccess("");
 
-      const data = await requestBanners();
-      setBanners(data);
-    } catch (err) {
-      setError(err.message || "Failed to refresh banners.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    const data = await requestBanners();
+    setBanners(data);
+
+    setSuccess("Banners refreshed successfully.");
+  } catch (err) {
+    setError(err.message || "Failed to refresh banners.");
+  } finally {
+    setLoading(false);
+  }
+}, []);
 
   const handleAddNew = () => {
     setEditingBanner(null);
@@ -135,8 +139,6 @@ export default function BannerManagement() {
 
   const handleSave = async (event) => {
     event.preventDefault();
-
-   
 
     if (!selectedFile && !editingBanner?.image?.url) {
       setError("Please upload a banner image.");
@@ -281,12 +283,24 @@ export default function BannerManagement() {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={handleRefresh}
-            disabled={loading || saving || Boolean(deletingId)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground-secondary transition-colors hover:bg-surface-elevated disabled:opacity-50"
+            onClick={() => {
+              console.log("REFRESH BUTTON CLICKED");
+              alert("Refresh button clicked");
+              handleRefresh();
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface-elevated"
           >
-            <RefreshCw size={14} />
-            Refresh
+            {loading ? (
+              <>
+                <LoaderCircle size={16} className="animate-spin" />
+                Refreshing...
+              </>
+            ) : (
+              <>
+                <RefreshCw size={16} />
+                Refresh
+              </>
+            )}
           </button>
 
           <button
@@ -314,9 +328,10 @@ export default function BannerManagement() {
       {success && (
         <div
           role="status"
-          className="rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success"
+          className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success"
         >
-          {success}
+          <CheckCircle2 size={17} className="shrink-0" />
+          <span>{success}</span>
         </div>
       )}
 

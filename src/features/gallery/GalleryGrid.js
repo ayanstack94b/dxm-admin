@@ -7,6 +7,7 @@ export default function GalleryGrid({
   photos = [],
   loading = false,
   onDelete,
+  onImageClick,
   deletingPhotoId,
 }) {
   if (loading) {
@@ -54,6 +55,7 @@ export default function GalleryGrid({
           key={photo._id}
           photo={photo}
           onDelete={onDelete}
+          onImageClick={onImageClick}
           deleting={deletingPhotoId === photo._id}
         />
       ))}
