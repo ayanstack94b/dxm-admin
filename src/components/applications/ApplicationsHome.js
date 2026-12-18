@@ -1,7 +1,15 @@
 "use client";
 
-import ApplicationDetails from "@/components/applications/ApplicationDetails";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ApplicationDetails from "@/components/applications/ApplicationDetails";
+import ApplicationsHeader from "@/components/applications/ApplicationsHeader";
+import ApplicationsStats from "@/components/applications/ApplicationsStats";
+import ApplicationsFilters from "@/components/applications/ApplicationsFilters";
+import ApplicationCard from "@/components/applications/ApplicationCard";
+import ApplicationsTable from "@/components/applications/ApplicationsTable";
+
+
+
 import {
   AlertCircle,
   CheckCircle2,
@@ -383,145 +391,26 @@ export default function ApplicationsHome() {
 
   return (
     <section className="space-y-6">
-      {/* Page heading */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="h-px w-5 bg-accent" />
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
-              Band Management
-            </p>
-          </div>
-
-          <div className="mt-2 flex items-center gap-2.5">
-            <FileText size={23} className="text-accent" />
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Band Applications
-            </h1>
-          </div>
-
-          <p className="mt-1 text-sm text-foreground-secondary">
-            Review touring inquiries and record label submissions.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={refreshing || loading}
-          className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-border bg-surface px-3 py-2.5 text-xs font-semibold text-foreground transition-all duration-200 hover:border-accent/50 hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-60 sm:self-center"
-        >
-          <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
-
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
-      </div>
+      <ApplicationsHeader
+        refreshing={refreshing}
+        loading={loading}
+        onRefresh={handleRefresh}
+      />
 
       {/* Page-level statistics */}
-      <div>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground-secondary">
-            Current page overview
-          </h2>
-          <span className="text-[10px] text-foreground-secondary">
-            {applications.length} of {pagination.total} total records
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <StatCard
-            label="New"
-            value={pageStats.new}
-            icon={FileText}
-            description="Awaiting review on this page"
-          />
-          <StatCard
-            label="Reviewing"
-            value={pageStats.reviewing}
-            icon={Clock3}
-            description="Currently under evaluation"
-          />
-          <StatCard
-            label="Replied"
-            value={pageStats.replied}
-            icon={CheckCircle2}
-            description="Manual email response sent"
-          />
-          <StatCard
-            label="Overdue"
-            value={pageStats.overdue}
-            icon={AlertCircle}
-            description="Past initial response deadline"
-          />
-        </div>
-      </div>
+      <ApplicationsStats
+        pageStats={pageStats}
+        applicationCount={applications.length}
+        totalRecords={pagination.total}
+      />
 
       {/* Filters */}
-      <div className="rounded-xl border border-border bg-surface p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <div className="relative">
-            <Search
-              size={15}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground-secondary"
-            />
-            <input
-              type="search"
-              value={filters.search}
-              onChange={(event) => updateFilter("search", event.target.value)}
-              placeholder="Search band, email, city..."
-              className="w-full rounded-lg border border-border bg-background py-2.5 pl-9 pr-3 text-xs text-foreground outline-none placeholder:text-foreground-secondary/60 focus:border-accent"
-            />
-          </div>
-
-          <select
-            value={filters.applicationType}
-            onChange={(event) =>
-              updateFilter("applicationType", event.target.value)
-            }
-            className="rounded-lg border border-border bg-background px-3 py-2.5 text-xs text-foreground outline-none focus:border-accent"
-          >
-            {APPLICATION_TYPES.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.status}
-            onChange={(event) => updateFilter("status", event.target.value)}
-            className="rounded-lg border border-border bg-background px-3 py-2.5 text-xs text-foreground outline-none focus:border-accent"
-          >
-            {APPLICATION_STATUSES.map((status) => (
-              <option key={status.value} value={status.value}>
-                {status.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.overdue}
-            onChange={(event) => updateFilter("overdue", event.target.value)}
-            className="rounded-lg border border-border bg-background px-3 py-2.5 text-xs text-foreground outline-none focus:border-accent"
-          >
-            <option value="">All reminder states</option>
-            <option value="true">Overdue only</option>
-            <option value="false">Not overdue</option>
-          </select>
-        </div>
-
-        {hasFilters && (
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="text-[11px] font-medium text-accent transition-opacity hover:opacity-75"
-            >
-              Clear all filters
-            </button>
-          </div>
-        )}
-      </div>
+      <ApplicationsFilters
+        filters={filters}
+        updateFilter={updateFilter}
+        hasFilters={hasFilters}
+        clearFilters={clearFilters}
+      />
 
       {/* Error state */}
       {error && (
@@ -542,226 +431,18 @@ export default function ApplicationsHome() {
       )}
 
       {/* Applications table */}
-      <div className="overflow-hidden rounded-xl border border-border bg-surface">
-        <div className="flex flex-col gap-1 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">
-              Submitted applications
-            </h2>
-            <p className="mt-1 text-[11px] text-foreground-secondary">
-              Select an application to inspect its details and update its
-              status.
-            </p>
-          </div>
-          <span className="text-xs text-foreground-secondary">
-            {pagination.total} records
-          </span>
-        </div>
-
-        {loading && applications.length === 0 ? (
-          <div className="space-y-3 p-5">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-14 animate-pulse rounded-lg bg-surface-elevated"
-              />
-            ))}
-          </div>
-        ) : applications.length === 0 ? (
-          <div className="px-5 py-16 text-center">
-            <FileText
-              size={28}
-              className="mx-auto text-foreground-secondary/50"
-            />
-            <h3 className="mt-3 text-sm font-semibold text-foreground">
-              No applications found
-            </h3>
-            <p className="mt-1 text-xs text-foreground-secondary">
-              {hasFilters
-                ? "Try changing or clearing your filters."
-                : "New band applications will appear here."}
-            </p>
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="mt-4 text-xs font-semibold text-accent"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        ) : (
-          <>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[850px] text-left">
-                <thead className="border-b border-border bg-background/50">
-                  <tr className="text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground-secondary">
-                    <th className="px-5 py-3">Band</th>
-                    <th className="px-4 py-3">Application</th>
-                    <th className="px-4 py-3">Location</th>
-                    <th className="px-4 py-3">Submitted</th>
-                    <th className="px-4 py-3">Reminder</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Details</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-border">
-                  {applications.map((application) => {
-                    const reminderState = getReminderState(application);
-
-                    return (
-                      <tr
-                        key={application._id}
-                        className="transition-colors hover:bg-surface-elevated/50"
-                      >
-                        <td className="px-5 py-4">
-                          <p className="text-sm font-semibold text-foreground">
-                            {application.bandName || "Unnamed band"}
-                          </p>
-                          <p className="mt-1 text-[11px] text-foreground-secondary">
-                            {application.officialEmail || "No email provided"}
-                          </p>
-                        </td>
-
-                        <td className="px-4 py-4 text-xs text-foreground-secondary">
-                          {formatApplicationType(application.applicationType)}
-                        </td>
-
-                        <td className="px-4 py-4 text-xs text-foreground-secondary">
-                          {getLocation(application)}
-                        </td>
-
-                        <td className="px-4 py-4 text-xs text-foreground-secondary">
-                          {formatDate(application.createdAt)}
-                        </td>
-
-                        <td className="px-4 py-4">
-                          {reminderState ? (
-                            <span
-                              className={`text-[10px] font-semibold ${
-                                reminderState === "Overdue"
-                                  ? "text-error"
-                                  : "text-foreground-secondary"
-                              }`}
-                            >
-                              {reminderState}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-foreground-secondary">
-                              —
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="px-4 py-4">
-                          <StatusBadge status={application.status} />
-                        </td>
-
-                        <td className="px-5 py-4 text-right">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSelectedApplicationId(application._id)
-                            }
-                            className="rounded-lg border border-border px-3 py-2 text-[11px] font-semibold text-foreground-secondary transition-colors hover:border-accent hover:text-accent"
-                          >
-                            View
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile application cards */}
-            <div className="divide-y divide-border md:hidden">
-              {applications.map((application) => {
-                const reminderState = getReminderState(application);
-
-                return (
-                  <button
-                    key={application._id}
-                    type="button"
-                    onClick={() => setSelectedApplicationId(application._id)}
-                    className="block w-full p-4 text-left transition-colors hover:bg-surface-elevated/50"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {application.bandName || "Unnamed band"}
-                        </p>
-                        <p className="mt-1 truncate text-[11px] text-foreground-secondary">
-                          {application.officialEmail || "No email provided"}
-                        </p>
-                      </div>
-                      <StatusBadge status={application.status} />
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-foreground-secondary">
-                      <span>
-                        {formatApplicationType(application.applicationType)}
-                      </span>
-                      <span>{getLocation(application)}</span>
-                      <span>{formatDate(application.createdAt)}</span>
-                      {reminderState === "Overdue" && (
-                        <span className="font-semibold text-error">
-                          Overdue
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {/* Pagination */}
-        {pagination.pages > 1 && (
-          <div className="flex flex-col gap-3 border-t border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <p className="text-[11px] text-foreground-secondary">
-              Page {pagination.page} of {pagination.pages} · {pagination.total}{" "}
-              applications
-            </p>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={pagination.page <= 1 || loading}
-                onClick={() =>
-                  setPagination((previous) => ({
-                    ...previous,
-                    page: previous.page - 1,
-                  }))
-                }
-                className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs text-foreground-secondary transition-colors hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <ChevronLeft size={14} />
-                Previous
-              </button>
-
-              <button
-                type="button"
-                disabled={pagination.page >= pagination.pages || loading}
-                onClick={() =>
-                  setPagination((previous) => ({
-                    ...previous,
-                    page: previous.page + 1,
-                  }))
-                }
-                className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs text-foreground-secondary transition-colors hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Next
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      <ApplicationsTable applications={applications}
+        loading={loading}
+        error={error}
+        hasFilters={hasFilters}
+        clearFilters={clearFilters}
+        pagination={pagination}
+        setPagination={setPagination}
+        onSelectApplication={setSelectedApplicationId}
+        formatApplicationType={formatApplicationType}
+        formatDate={formatDate}
+        getLocation={getLocation}
+      />
 
       {/* Application details panel */}
       {selectedApplicationId && (
